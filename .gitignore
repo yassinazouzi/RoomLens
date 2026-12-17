@@ -1,0 +1,11 @@
+PHOTOS/*
+!PHOTOS/README.md
+.restore/
+.restore-names
+node_modules/
+.taste-skill/
+.codex-attachments/
+roomlens.sqlite*
+local-preview/
+*.pem
+*.key

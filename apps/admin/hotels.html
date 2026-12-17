@@ -1,0 +1,81 @@
+<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoomLens · Mes hôtels</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f5ef;color:#173e36;font:16px system-ui}
+header,main{max-width:1180px;width:92%;margin:auto}header{display:flex;align-items:center;gap:14px;padding:24px 0}strong{font-size:22px;letter-spacing:-1px}small{font-size:13px;color:#49625e}header small{margin-left:auto;overflow-wrap:anywhere}
+main{display:grid;grid-template-columns:1fr 1fr;background:white;border-radius:22px;overflow:hidden;min-height:70vh}
+figure{margin:0;background:url("/PHOTOS/Suite%20Fell/126377-balcon.jpg") center/cover}
+section{padding:clamp(20px,5vw,74px);align-self:center;min-width:0}h1{font:normal clamp(32px,4vw,48px) Georgia;margin:8px 0 24px}
+input,button,a{padding:13px;border-radius:10px;font:inherit;border:1px solid #ced9d4;background:white;color:inherit}
+input,label,form button,a{display:block;width:100%;margin:8px 0 16px}button,a{cursor:pointer}a{text-decoration:none;overflow-wrap:anywhere}a:hover,button:hover{border-color:#165546}a small{display:block;margin-top:5px}form button{background:#174d42;color:white}
+p{line-height:1.55;font-size:14px}#error{color:#a13621}#toggle{border:none;text-decoration:underline;padding:0}button:disabled{opacity:.5}
+@media(max-width:760px){main{display:flex;flex-direction:column;min-height:0}figure{height:160px}header{flex-wrap:wrap}section{width:100%}}
+main:has(#auth:not([hidden])) figure{background-image:url("/login.jpg");background-position:84% 52%}</style>
+<header><strong>◉ RoomLens</strong><small id="who">Édition locale</small><button hidden id="out">Déconnexion</button></header>
+<main><figure role="img" aria-label="Suite Yasmine avec vue sur la mer"></figure><section>
+<small>ESPACE HÔTELIER</small><h1 id="title">Connexion</h1>
+<form id="auth" novalidate><label>Adresse e-mail<input type="email" id="email" autocomplete="username" required></label><label>Mot de passe<input type="password" id="pass" minlength="12" maxlength="256" autocomplete="current-password" required></label><small id="length">12 caractères minimum · compte local sur ce PC</small><p id="feedback" role="alert" style="color:#982e20"></p><button id="submit">Se connecter</button></form>
+<button id="toggle">Créer un compte</button>
+<div id="dashboard" hidden><div id="list"></div><form id="create"><label>Nouvel établissement<input id="hotel" maxlength="100" placeholder="Nom de l’hôtel" required></label><button>Ajouter l’hôtel</button></form><p>Chaque hôtel commence avec la Suite Fell comme exemple. Le premier hôtel créé sur ce PC récupère les guides déjà publiés.</p></div>
+<p id="error" role="alert"></p></section></main>
+<script>
+const el=id=>document.getElementById(id)
+let register=false
+async function request(action,fields={}){
+ el('error').textContent=''
+ try{
+ const r=await fetch('/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action,...fields})})
+ if(!r.ok)throw Error(await r.text())
+ const result=await r.json()
+ if(action==='logout')return location.reload()
+ if(!result.email)return
+ el('pass').value=''
+ el('who').textContent=result.email
+ el('auth').hidden=el('toggle').hidden=true
+ document.querySelector('figure').setAttribute('aria-label','Balcon de la Suite Fell')
+ el('out').hidden=el('dashboard').hidden=false
+ el('title').textContent='Mes hôtels'
+ el('list').replaceChildren()
+ for(const h of result.hotels){
+ const a=document.createElement('a'),s=document.createElement('small')
+ a.href='/editor?hotel='+h.id;a.textContent=h.name+' →'
+ s.textContent=h.published+' guide(s) en ligne sur le réseau local'
+ a.append(s);el('list').append(a)
+ }
+ el('hotel').value=''
+ }catch(e){el('error').textContent=e.message}
+}
+el('toggle').onclick=()=>{
+ el('feedback').textContent=el('error').textContent=''; register=!register
+ el('title').textContent=register?'Créer un compte':'Connexion'
+ el('submit').textContent=register?'Créer mon compte':'Se connecter'
+ el('toggle').textContent=register?'Se connecter':'Créer un compte'
+ el('pass').autocomplete=register?'new-password':'current-password'
+}
+if(new URLSearchParams(location.search).has('inscription'))el('toggle').click()
+el('pass').oninput=()=>{
+ const n=el('pass').value.length
+ el('length').textContent=n<12?'Encore '+(12-n)+' caractère(s) pour atteindre le minimum de 12.':'Longueur suffisante'
+ el('feedback').textContent=''
+}
+el('auth').onsubmit=async e=>{
+ e.preventDefault()
+ const email=el('email').value.trim(),password=el('pass').value
+ if(!el('email').validity.valid||!/^\S+@\S+\.\S+$/.test(email)){
+ el('feedback').textContent='Saisis une adresse complète, par exemple nom@exemple.com.'
+ return el('email').focus()
+ }
+ if(password.length<12){
+ el('feedback').textContent='Le mot de passe doit contenir au moins 12 caractères.'
+ return el('pass').focus()
+ }
+ el('feedback').textContent=''
+ el('submit').disabled=el('toggle').disabled=true
+ try{await request(register?'register':'login',{email,password})}
+ finally{el('submit').disabled=el('toggle').disabled=false}
+}
+el('create').onsubmit=async e=>{e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;await request('create',{name:el('hotel').value});b.disabled=false}
+el('out').onclick=()=>request('logout')
+request('list')
+</script></html>
+
+

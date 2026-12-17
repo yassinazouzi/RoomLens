@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640">
+<defs>
+<linearGradient id="wall"><stop stop-color="#c2aa8c"/><stop offset=".85" stop-color="#fff2da"/></linearGradient>
+<linearGradient id="sea" x2="0" y2="1"><stop stop-color="#98cada"/><stop offset=".59" stop-color="#fff6df"/><stop offset=".6" stop-color="#51949c"/><stop offset="1" stop-color="#93c7bf"/></linearGradient>
+<pattern id="wood" width="12" height="12" patternUnits="userSpaceOnUse"><path fill="#956142" d="M0 0h12v12H0z"/><path stroke="#633f31" stroke-width="3" d="M1 0v12"/></pattern>
+<pattern id="cloth" width="7" height="7" patternUnits="userSpaceOnUse"><path fill="#32665f" d="M0 0h7v7H0z"/><path stroke="#437970" d="M1 0v7"/></pattern>
+</defs>
+<path fill="url(#wall)" d="M0 0h960v640H0z"/>
+<path fill="#bb916a" d="M0 445h960v195H0z"/>
+<path fill="url(#sea)" d="M712 0h248v458H712z"/>
+<path stroke="#fff8ec" stroke-width="13" d="M858 0v459M710 450h250"/>
+<path fill="#f8eedb" d="M679 0h110l-24 466H654z"/>
+<path fill="#dcc9af" d="M683 0h17l-12 466h-23zm49 0h12l-14 466h-17z"/>
+<circle cx="325" cy="122" r="94" fill="#ae6745"/><path fill="#ebc794" d="M236 151q52-100 98-36t83-10a94 94 0 0 1-181 46"/>
+<rect y="231" width="646" height="202" rx="18" fill="url(#wood)"/>
+<path fill="#694634" d="M0 358h129v99H0zm520 0h124v99H520z"/>
+<path stroke="#47382c" stroke-width="3" d="M63 0v205M584 0v205"/>
+<path fill="#ffefd1" d="M19 238q6-102 88 0zm521 0q6-102 88 0z"/>
+<path fill="#e4cfaf" d="M57 475h574l126 165H0z"/>
+<rect x="136" y="268" width="375" height="126" rx="22" fill="#987e68"/>
+<g fill="#fffcf2"><rect x="153" y="291" width="165" height="87" rx="19"/><rect x="329" y="291" width="165" height="87" rx="19"/></g>
+<rect x="244" y="324" width="162" height="53" rx="9" fill="url(#cloth)"/>
+<path fill="#d5c7b4" d="M56 502h538v82H56z"/>
+<path fill="#fffaf0" d="M138 369h373l83 133H56z"/>
+<path fill="url(#cloth)" d="M94 441h462l28 45H66zm-28 45h518v42H66z"/>
+<path fill="#68442d" d="M770 341h190v209H770z"/><path fill="#322f28" d="M788 358h155v177H788z"/><path stroke="#d7b77c" stroke-width="6" d="M807 389v65"/>
+<rect x="37" y="349" width="54" height="9" rx="4" fill="#2c3432"/>
+<rect x="463" y="56" width="182" height="58" rx="10" fill="#fffdf3"/><path stroke="#a49d8c" stroke-width="5" d="M473 103h162"/>
+</svg>

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Suite Fell · Repérage vidéo</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3ed;color:#143d34;font:16px/1.45 'Segoe UI',sans-serif}
+main{max-width:1210px;width:92%;margin:auto;padding:28px 0}
+header,nav,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{justify-content:space-between}header b{font-size:23px;letter-spacing:-1px}
+h1,h2{font:normal clamp(32px,4.3vw,52px)/1.08 Georgia;margin:26px 0 22px}
+h2{font-size:26px;margin:5px 0 10px}
+small{font-size:13px;color:#52655e}button{border:1px solid #cdd8d3;background:#fff;color:inherit;padding:11px 16px;font:inherit;border-radius:10px;cursor:pointer}
+button:hover{border-color:#146c59}button[aria-pressed=true],#start{background:#163f36;color:white}
+section{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:22px;margin:20px 0}
+aside{padding:22px;background:white;border-radius:18px}
+aside button{width:100%;text-align:left;margin:4px 0;display:flex;justify-content:space-between;align-items:center}
+#scene{position:relative;background:#102e26;aspect-ratio:848/478;border-radius:16px;overflow:hidden}
+video{display:block;width:100%;height:100%;object-fit:contain}
+#pins{position:absolute;inset:0;pointer-events:none}
+#pins span{width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #007d5b;position:absolute;transform:translate(-50%,-50%);box-shadow:0 0 0 6px #ffffff66}
+#pins b{font-size:clamp(10px,1.5vw,15px);position:absolute;left:50%;transform:translateX(-50%);background:#123e34;color:#fff;padding:5px 9px;border-radius:8px}
+#pins .above{bottom:18px}#pins .below{top:18px}
+#play{min-width:92px}.row{margin-top:12px}input{flex:1;accent-color:#165744;min-width:80px}
+output{font-variant-numeric:tabular-nums}
+#status{background:#e1ede6;border-radius:10px;padding:14px;margin-top:14px;min-height:70px}
+#privacy{display:block;margin-top:14px}
+@media(max-width:850px){main{padding-top:15px}section{grid-template-columns:1fr;gap:14px}button{padding:9px 10px;font-size:14px}nav{gap:6px}h1{margin:16px 0}.row{gap:6px}#scene{border-radius:10px}aside{padding:16px}}
+#pins span.number{width:clamp(14px,2vw,22px);height:clamp(14px,2vw,22px);box-shadow:0 1px 5px #0006;background:#124438;border:1px solid white;display:grid;place-items:center}
+#pins .number b{position:static;transform:none;background:none;padding:0;font-size:clamp(9px,1vw,12px)}
+#legend{display:flex;flex-wrap:wrap;gap:5px;margin-top:12px}
+#legend button{font-size:13px;padding:5px 9px}
+
+#pins span.number{width:24px;height:24px;border:2px solid white;box-shadow:0 1px 5px #0006;cursor:pointer;pointer-events:auto}
+#pins span.number b{font:600 12px system-ui}
+#pins span.number:hover,#pins span.highlight{background:#af4925;z-index:3}
+#pins i{position:absolute;right:50%;top:50%;height:2px;background:white;transform-origin:right center;box-shadow:0 0 2px #123;pointer-events:none;z-index:-1}
+#pins i:before{content:'';position:absolute;left:-3px;top:-2px;width:6px;height:6px;border-radius:50%;background:white;box-shadow:0 0 2px #123}
+#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(155px,1fr));gap:6px}
+#legend button{display:flex;align-items:center;text-align:left;gap:8px;padding:6px}
+#legend button:hover,#legend button.highlight{background:#e0eee8;border-color:#165744}
+#legend b{display:grid;place-items:center;background:#124438;color:white;width:22px;height:22px;border-radius:50%;font-size:12px}
+</style>
+<main>
+<header><b>RoomLens</b><small>Suite Fell · Test sur ce PC</small></header>
+<h1>Repérage sans étiquette</h1>
+<nav><button id="room1">Film 1 · Salon</button><button id="room2">Film 2 · Visite</button><button id="start">Caméra en direct</button></nav>
+<section>
+<div>
+<div id="scene"><video id="film" muted playsinline preload="auto"></video><div id="pins"></div></div>
+<div class="row" id="controls"><button id="play">Lecture</button><input type="range" id="time" min="0" max="18" step=".01" value="0" aria-label="Position dans le film"><output id="elapsed"></output></div>
+<div id="legend"></div><small id="privacy">Les images sont analysées sur cet appareil. Les films sont lus sans son.</small>
+</div>
+<aside><small>ACCÈS RAPIDE</small><h2>Tester une vue</h2>
+<button data-clip="2" data-time="5.3">Brochures <small>Film 2 · 5,3 s</small></button>
+<button data-clip="2" data-time="0.45">Dressing <small>Film 2 · 0,45 s</small></button>
+<button data-clip="1" data-time="0.4">Meuble TV <small>Film 1 · 0,4 s</small></button>
+<button data-clip="2" data-time="6.15">Téléphone <small>Film 2 · 5,3 s</small></button>
+<button data-clip="2" data-time="12.3">Bouilloire <small>Film 2 · 12,3 s</small></button>
+<button data-clip="2" data-time="13.5">Télécommande <small>Film 2 · 13,5 s</small></button>
+<div id="status" role="status">Préparation du film…</div>
+<p>Les points suivent les détails de la pièce. Leur position reste approximative si un objet a bougé.</p>
+</aside>
+</section></main>
+<!--SCRIPTS-->
+<script>
+const el=id=>document.getElementById(id),v=el('film'),pins=el('pins'),statusBox=el('status')
+const tracking=RoomVision.tracker(refs)
+const dots=new Map()
+const ids=new Map([...new Set(refs.map(r=>r.name))].map((name,i)=>[name,i+1]))
+function highlight(name){
+ for(const [key,dot] of dots)dot.classList.toggle('highlight',key===name)
+ for(const btn of el('legend').children)btn.classList.toggle('highlight',btn.dataset.name===name)
+}
+function place(x,y,width,height,taken){
+ for(let r=0;r<Math.max(width,height);r+=15){
+  for(let a=0;a<16;a++){
+   const u=x+r*Math.cos(a*Math.PI/8),v=y+r*Math.sin(a*Math.PI/8)
+   if(u<14||v<14||u>width-14||v>height-14)continue
+   if(taken.every(([p,q])=>Math.hypot(u-p,v-q)>=29)){
+    taken.push([u,v]);return [u,v]
+   }
+  }
+ }
+ return [x,y]
+}
+const focusView=RoomVision.focusControl(refs,document.querySelector('nav'),()=>{due=0;render()})
+let clip=0,serial=0,stream,due=0,handle
+function cancelLoop(){
+ if(handle!=null){
+  if(v.cancelVideoFrameCallback)v.cancelVideoFrameCallback(handle)
+  else cancelAnimationFrame(handle)
+ }
+ handle=null
+}
+function select(n){
+ cancelLoop();tracking.reset();dots.clear();clip=n;serial++;due=0;el('start').textContent='Caméra en direct'
+ v.pause()
+ stream?.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null
+ pins.replaceChildren()
+ for(const [i,k] of ['start','room1','room2'].entries())el(k).setAttribute('aria-pressed',i===n)
+ el('controls').style.display=n?'flex':'none'
+ statusBox.textContent=n?'Préparation du film…':'Autorisez la caméra pour commencer.'
+ return serial
+}
+function render(){
+ if(v.readyState<2||v.seeking||!v.videoWidth||(!clip&&!stream))return
+ const now=performance.now()
+ if(!v.paused&&now<due)return
+ const w=v.videoWidth,h=v.videoHeight
+ el('time').value=v.currentTime
+ el('elapsed').textContent=v.currentTime.toFixed(1)+' s'
+ const hits=focusView.filter(tracking.update(v,w,h,clip?v.currentTime*1000:now))
+ due=now+Math.max(32,Math.min(150,(performance.now()-now)*1.35))
+ const width=v.clientWidth,height=v.clientHeight,s=Math.min(width/w,height/h)
+ for(const [name,dot] of dots)if(!hits.some(p=>p.name===name)){dot.remove();dots.delete(name)}
+ const taken=[];const dense=hits.length>2||hits.length===2&&Math.abs(hits[0].x-hits[1].x)*s<110
+ const names=dense+hits.map(p=>p.name).join('|')
+ if(el('legend').dataset.names!==names){
+  const legend=el('legend');legend.dataset.names=names;legend.replaceChildren()
+  if(dense)hits.forEach((p,i)=>{
+   const btn=document.createElement('button');btn.dataset.name=p.name
+   const badge=document.createElement('b');badge.textContent=ids.get(p.name);btn.append(badge,p.name)
+   btn.onmouseenter=btn.onfocus=()=>highlight(p.name)
+   btn.onmouseleave=btn.onblur=()=>highlight('')
+   btn.onclick=()=>{if(clip)v.pause();el('focusObject').value=p.name;el('focusObject').dispatchEvent(new Event('change'))}
+   legend.append(btn)
+  })
+ }
+ for(const [i,p] of hits.entries()){
+  let dot=dots.get(p.name)
+  if(!dot){
+   dot=document.createElement('span')
+   const text=document.createElement('b');text.textContent=p.name
+   dot.append(text);pins.append(dot);dots.set(p.name,dot)
+  }
+  const label=dot.firstChild,x=(width-s*w)/2+p.x*s,y=(height-s*h)/2+p.y*s
+  dot.className=dense?'number':''
+  dot.title=p.name;label.textContent=dense?ids.get(p.name):p.name
+  const [u,t]=dense?place(x,y,width,height,taken):[x,y]
+  dot.style.left=u+'px';dot.style.top=t+'px'
+  dot.onmouseenter=()=>highlight(p.name);dot.onmouseleave=()=>highlight('')
+  dot.onclick=()=>el('legend').children[i]?.click()
+  dot.querySelector('i')?.remove()
+  if(dense&&Math.hypot(x-u,y-t)>12){
+   const line=document.createElement('i')
+   line.style.width=Math.hypot(x-u,y-t)+'px'
+   line.style.transform='rotate('+Math.atan2(t-y,u-x)+'rad)'
+   dot.append(line)
+  }
+  label.className=(p.name==='Bouilloire'||y<54)&&y<height-55?'below':'above'
+  const pad=label.offsetWidth/2+3
+  label.style.marginLeft=dense?'0':(Math.max(0,pad-x)-Math.max(0,x+pad-width))+'px'
+ }
+ const msg=dense?hits.length+' repères · Sélectionnez un numéro pour isoler un objet.':hits.length?hits.map(h=>h.name).join(' · '):focusView.hint()
+ if(statusBox.textContent!==msg)statusBox.textContent=msg
+}
+function loop(id){
+ if(id!==serial||v.paused)return
+ render()
+ const again=()=>loop(id)
+ handle=v.requestVideoFrameCallback?v.requestVideoFrameCallback(again):requestAnimationFrame(again)
+}
+function jump(n,t){
+ const id=select(n)
+ v.onloadedmetadata=()=>{
+  if(serial!==id)return
+  el('time').max=v.duration
+  v.currentTime=t
+ }
+ v.src=films[n-1]
+}
+el('room1').onclick=()=>jump(1,.05)
+el('room2').onclick=()=>jump(2,.01)
+el('time').oninput=e=>{v.pause();v.currentTime=+e.target.value}
+el('play').onclick=()=>v.paused?v.play():v.pause()
+v.onplay=()=>{cancelLoop();due=0;el('play').textContent='Pause';loop(serial)}
+v.onpause=()=>{cancelLoop();el('play').textContent='Lecture';render()}
+v.onseeking=()=>{tracking.reset();dots.clear();pins.replaceChildren()}
+v.onseeked=()=>{due=0;requestAnimationFrame(render)}
+window.onresize=render
+for(const btn of document.querySelectorAll('[data-clip]'))btn.onclick=()=>{el('focusObject').value='';jump(+btn.dataset.clip,+btn.dataset.time)}
+el('start').onclick=async()=>{
+ if(stream){jump(2,12.3);return}
+ const id=select(0)
+ v.onloadedmetadata=null
+ try{
+  const media=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}},audio:false})
+  if(id!==serial){media.getTracks().forEach(t=>t.stop());return}
+  stream=media;v.srcObject=stream;el('start').textContent='Fermer la caméra';await v.play()
+ }catch{if(id===serial){stream?.getTracks().forEach(t=>t.stop());stream=null;statusBox.textContent='Caméra indisponible. Vérifiez l’autorisation dans Chrome ou Edge.'}}
+}
+function release(){if(clip===0)jump(2,12.3);else v.pause()}
+window.onpagehide=release
+document.onvisibilitychange=()=>{if(document.hidden)release()}
+jump(2,5.3)
+</script></html>
+

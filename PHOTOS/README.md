@@ -1,0 +1,1 @@
+Dépose ici les photos JPG, PNG ou WebP. Tu peux créer un sous-dossier par chambre. Dans le configurateur, clique sur Importer une photo et sélectionne le fichier. Évite les visages, documents et codes privés.
