@@ -1,4 +1,4 @@
-function installCamera(views,open,refs=[],guide=false,roomData={}){
+function installCamera(views,open,refs=[],guide=false,roomData={},hotel=null){
  const dialog=$('camera'),canvas=$('feed'),video=$('cameraVideo'),status=$('scanStatus')
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  let stream,timer,epoch=0,selected,last=0,callback,paused=false,misses=0
@@ -87,6 +87,7 @@ function installCamera(views,open,refs=[],guide=false,roomData={}){
    $('object').textContent=hits.length>2?hits.length+' éléments repérés':names
    const panel=$('instructions')
    panel.replaceChildren()
+   const displayed=new Set()
    for(const hit of hits){
     const pins=views.flatMap(v=>v.pins)
     const item=pins.find(p=>p.name===hit.name)
@@ -103,11 +104,18 @@ function installCamera(views,open,refs=[],guide=false,roomData={}){
     if(guide&&zone){
      const idx=views.findIndex(v=>v.title===zone)
      if(idx>=0){
-      const link=document.createElement('button');link.textContent='Voir la photo';link.onclick=()=>{dialog.close();open(idx,0)}
+      const link=document.createElement('button');link.textContent='Voir la photo';link.onclick=()=>{dialog.close();open(idx,Math.max(0,views[idx].pins.findIndex(p=>p.name===hit.name||hotel?.kind(hit.name)&&hotel.kind(p.name)===hotel.kind(hit.name))))}
       notice.append(' ',link)
      }
     }
-    if(guide&&roomData.bar&&hit.name==='Télécommande')notice.append(document.createElement('br'),'Minibar sous la TV · '+roomData.bar)
+    if(guide&&hotel){
+     const name=['Télévision','Télécommande'].includes(hit.name)&&roomData.bar?'Minibar':hit.name
+     const kind=hotel.kind(name)
+     if(kind&&!displayed.has(kind)){
+      displayed.add(kind)
+      hotel.object(notice,name)
+     }
+    }
     panel.append(notice)
     if(guide&&hit.name==='Télécommande'){
      const detail=pins.find(p=>p.name==='Télécommande TV')

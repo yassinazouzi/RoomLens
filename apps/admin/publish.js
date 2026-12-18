@@ -53,6 +53,16 @@ if(['http:','https:'].includes(location.protocol)){
  <small>Les modifications restent en brouillon jusqu’à la publication.</small>
  <input hidden readonly id="hotel">
  <label>Guide et horaires<textarea id="guide" rows="3" maxlength="5000" placeholder="Petit-déjeuner, piscine, accueil…"></textarea></label>
+ <details style="padding:14px;border-radius:12px;background:#f2f7f5;margin:12px 0">
+ <summary style="cursor:pointer;font-weight:600">Téléphone, dépliants et activités</summary>
+ <label>Postes internes · un par ligne<textarea rows="3" id="contacts" maxlength="1500" placeholder="Réception : 100"></textarea></label>
+ <label>Petit-déjeuner<input id="breakfast" maxlength="300" placeholder="Lieu, horaires, formule"></label>
+ <label>Restaurant · horaires<textarea rows="2" id="hours" maxlength="1200" placeholder="Déjeuner et dîner, jours d’ouverture"></textarea></label>
+ <label>Dress code<input id="dress" maxlength="300" placeholder="Tenue demandée par le restaurant"></label>
+ <label>Activités proposées par l’hôtel<textarea rows="3" id="activities" maxlength="2500" placeholder="Activité, lieu, horaires et réservation"></textarea></label>
+ <label>Idées de sorties indépendantes<textarea rows="3" id="outings" maxlength="2500" placeholder="Une idée par ligne"></textarea></label>
+ <small>Ces informations alimentent les repères, le guide et le concierge de cette chambre après publication.</small>
+ </details>
  <label>Restaurant · plats et prix<textarea id="menu" rows="3" maxlength="5000" placeholder="Un plat et son prix par ligne"></textarea></label>
  <details><summary style="cursor:pointer">Modèles 3D des plats</summary>
  <small>Ajoutez une ligne au menu par plat, puis associez un fichier GLB autonome de 12 Mo maximum.</small>
@@ -207,7 +217,8 @@ if(['http:','https:'].includes(location.protocol)){
    if(room===model){logo(model.logo=c.toDataURL());save()}
   }catch{$('msg').textContent='Image illisible'}
  }
- for(const k of ['floor','category','accent','calibration','hotel','guide','menu','bar']){
+ for(const [k,v] of Object.entries(workspace.defaults||{}))model[k]??=v
+ for(const k of ['contacts','breakfast','hours','dress','activities','outings','floor','category','accent','calibration','hotel','guide','menu','bar']){
  $(k).value=model[k]||''
  $(k).oninput=()=>{model[k]=$(k).value;save()}
  }

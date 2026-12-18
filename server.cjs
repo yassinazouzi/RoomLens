@@ -33,6 +33,10 @@ function calibration(m){
  }
  return []
 }
+db.exec('CREATE TABLE IF NOT EXISTS hotel_defaults(hotel TEXT PRIMARY KEY,contacts TEXT,outings TEXT)')
+function hotelDefaults(id){
+ return db.prepare('SELECT contacts,outings FROM hotel_defaults WHERE hotel=?').get(id)||{}
+}
 function clean(m){
  const str=s=>typeof s==='string'?s.slice(0,5000):''
  if(!str(m.name).trim()||!m.views?.length)throw Error()
@@ -45,7 +49,7 @@ function clean(m){
    return {x,y,d}
   })}
  })
- return {dishes:dishes.clean(m),services:m.services===true,concierge:concierge.config(m.concierge),customRefs,logo:/^data:image\/png;base64,[A-Za-z0-9+/=]{1,160000}$/.test(m.logo)?m.logo:'',calibration:m.calibration==='custom'?'custom':'suite',floor:str(m.floor),category:str(m.category),accent:/^#[0-9a-f]{6}$/i.test(m.accent)?m.accent:'#163f36',name:str(m.name),hotel:str(m.hotel),guide:str(m.guide),menu:str(m.menu),bar:str(m.bar),
+ return {contacts:str(m.contacts),breakfast:str(m.breakfast),hours:str(m.hours),dress:str(m.dress),activities:str(m.activities),outings:str(m.outings),dishes:dishes.clean(m),services:m.services===true,concierge:concierge.config(m.concierge),customRefs,logo:/^data:image\/png;base64,[A-Za-z0-9+/=]{1,160000}$/.test(m.logo)?m.logo:'',calibration:m.calibration==='custom'?'custom':'suite',floor:str(m.floor),category:str(m.category),accent:/^#[0-9a-f]{6}$/i.test(m.accent)?m.accent:'#163f36',name:str(m.name),hotel:str(m.hotel),guide:str(m.guide),menu:str(m.menu),bar:str(m.bar),
  views:m.views.map(v=>{
  if(!photos.some(n=>base+n===v.image)&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.image))throw Error()
  return {image:v.image,title:str(v.title),pins:v.pins.map(p=>{
@@ -169,7 +173,7 @@ const endpoint=async(req,res)=>{
  const h=accounts.owned(req,new URL(req.url,'http://'+admin).searchParams.get('hotel'))
  if(!h)return send(403,'Accès refusé. Connectez-vous depuis la page d’accueil.')
  const published=db.prepare('SELECT id,body FROM rooms WHERE hotel_id=?').all(h.id).map(r=>({...JSON.parse(r.body),id:r.id}))
- const payload=JSON.stringify({id:h.id,name:h.name,legacy:h.legacy,revision:h.revision,drafts:JSON.parse(h.drafts),published:h.drafts?[]:published}).replaceAll('<','\\u003c')
+ const payload=JSON.stringify({defaults:hotelDefaults(h.id),id:h.id,name:h.name,legacy:h.legacy,revision:h.revision,drafts:JSON.parse(h.drafts),published:h.drafts?[]:published}).replaceAll('<','\\u003c')
  return send(200,fs.readFileSync('apps/admin/index.html','utf8').replace('<script src="suite.js">',()=>'<script>window.workspace='+payload+'</script><script src="workspace.js"></script><script src="suite.js">'),'text/html')
  }
  if(/^\/(inbox\.js|workspace\.js|suite\.js|app\.js|tour\.css|publish\.js|room\.svg)$/.test(path))return file('apps/admin'+path)
@@ -178,7 +182,7 @@ const endpoint=async(req,res)=>{
  if(path==='/jsqr.js')return file('node_modules/jsqr/dist/jsQR.js')
  if(path==='/jsqr-license')return send(200,fs.readFileSync('node_modules/jsqr/LICENSE'))
  if(path==='/jsfeat.js')return file('node_modules/jsfeat/build/jsfeat-min.js')
- if(['/vision.js','/ar.js','/concierge.js'].includes(path))return file('apps/guest'+path)
+ if(['/hotel.js','/vision.js','/ar.js','/concierge.js'].includes(path))return file('apps/guest'+path)
  if(path==='/model-viewer.js')return file('node_modules/@google/model-viewer/dist/model-viewer.min.js')
  const asset=path.match(/^\/g\/([a-f0-9]{48})\/dish\/([a-f0-9]{64})$/)
  if(asset){
@@ -189,10 +193,11 @@ const endpoint=async(req,res)=>{
  }
  const match=path.match(/^\/g\/([a-f0-9]{48})(?:\/(data|labels|\d+))?$/)
  if(!match)return missing()
- const row=db.prepare('SELECT body FROM rooms WHERE token=?').get(match[1])
+ const row=db.prepare('SELECT body,hotel_id FROM rooms WHERE token=?').get(match[1])
  if(!row)return missing()
  if(!match[2])return file('apps/guest/guide.html')
- const m=JSON.parse(row.body)
+ const record=JSON.parse(row.body)
+ const m={...hotelDefaults(row.hotel_id),...record}
  m.concierge??=concierge.config({mode:'ai'})
  if(match[2]==='data'||match[2]==='labels'){
  markers(m,match[1])
@@ -210,6 +215,11 @@ const endpoint=async(req,res)=>{
 
  // Load calibration only for the matching published views of the Suite Fell.
  m.refs=calibration(m);delete m.customRefs
+ for(const view of m.views){
+  if(view.image===base+'126366.jpg'&&m.calibration!=='custom'&&!view.pins.some(p=>/brochure|d[eé]pliant|guide papier/i.test(p.name))){
+   view.pins.push({name:'Dépliant du restaurant',x:39,y:46,note:'Sur le bureau, à côté du téléphone.'})
+  }
+ }
  m.views.forEach((v,i)=>v.image=path.slice(0,-4)+i)
  return send(200,JSON.stringify(m),'application/json')
  }

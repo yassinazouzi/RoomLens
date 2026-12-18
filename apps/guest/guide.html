@@ -46,6 +46,14 @@ body:has(#assistant[open]) main{display:none}
 #ask input{flex:1;font-size:16px}
 #conversation .user,main button.sel,#ask button{background:var(--accent,#163f36);color:var(--on-accent,white)}
 @media(max-width:600px){#assistant[open]{margin:0;height:100dvh;max-height:100dvh;padding:14px 14px max(14px,env(safe-area-inset-bottom))}}
+
+.hotelBlock{background:#fff;color:#173d35;border:1px solid #dde6e2;border-radius:12px;padding:12px 14px;margin:10px 0;font:15px/1.45 system-ui;text-align:left;white-space:normal;overflow-wrap:anywhere}
+.hotelBlock small{display:block;margin:4px 0;letter-spacing:.3px}
+.hotelBlock>div{display:flex;gap:10px;justify-content:space-between;border-top:1px solid #e3eae6;padding:8px 0;margin-top:5px}
+.hotelBlock>div strong{white-space:nowrap;color:#10594f}
+.hotelBlock button{margin-top:8px}
+#text:has(.hotelBlock){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;align-items:start}
+#text[hidden]{display:none!important}
 </style>
 <main><img hidden id="brand" alt="Logo de l’hôtel"><small id="hotel"></small><h1 id="name">Guide de séjour</h1><div class="tools"><button class="sel" id="launch">Caméra AR</button><button id="help">Concierge</button></div><details hidden id="serviceBox" style="margin:14px 0;background:white;padding:14px;border-radius:14px">
  <summary style="cursor:pointer;font-weight:600">Service en chambre</summary>
@@ -55,7 +63,7 @@ body:has(#assistant[open]) main{display:none}
  <div id="tabs"></div>
 <div id="visit"><input type="search" id="query" aria-label="Rechercher" placeholder="Que cherchez-vous ?"><div id="results"></div>
 <nav id="gallery"></nav><section><div><div id="stage"><img id="photo"></div><div id="controls"><button id="prev" aria-label="Précédent">←</button><span id="caption"></span><button id="next" aria-label="Suivant">→</button></div></div>
-<div><div id="card"><small id="number"></small><h2 id="label"></h2><p id="note"></p><button id="jump"></button></div><div id="places"></div></div></section></div>
+<div><div id="card"><small id="number"></small><h2 id="label"></h2><p id="note"></p><div id="objectInfo"></div><button id="jump"></button></div><div id="places"></div></div></section></div>
 <article hidden id="text"></article></main>
 <dialog id="camera" aria-label="Caméra AR"><div id="viewport"><video id="cameraVideo" hidden muted playsinline></video><canvas id="feed" hidden></canvas></div>
 <div id="cameraBody"><button id="closeCamera">Fermer</button><h2>Caméra AR</h2>
@@ -65,7 +73,7 @@ body:has(#assistant[open]) main{display:none}
 <div class="tools"><button hidden id="pause">Figer la vue</button><button onclick="document.getElementById('capture').click()">Photo</button><button id="again">Relancer le direct</button></div>
 <input hidden id="capture" type="file" accept="image/*" capture="environment"></div></dialog>
 <dialog id="assistant"><button style="float:right" onclick="this.closest('dialog').close()">Fermer</button><h2>Concierge</h2><p>Je recherche les réponses dans le guide de votre chambre.</p><div id="conversation" aria-live="polite"></div><div id="suggest"></div><form id="ask"><input id="question" required maxlength="350" placeholder="Où est la télécommande ?" aria-label="Votre question"><button class="sel">Envoyer</button></form></dialog>
-<script src="/jsfeat.js"></script><script src="/vision.js"></script><script src="/ar.js"></script><script src="/concierge.js"></script>
+<script src="/jsfeat.js"></script><script src="/vision.js"></script><script src="/ar.js"></script><script src="/hotel.js"></script><script src="/concierge.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 function button(parent,text,fn,active=false){
@@ -83,15 +91,20 @@ async function load(){
   style.setProperty('--on-accent',r*.299+g*.587+b*.114>148?'#101715':'white')
  }
  $('hotel').textContent=m.hotel||'Votre séjour';$('name').textContent=document.title=m.name
+ const hotel=hotelInfo(m,tab)
  function tab(k){
  $('visit').hidden=!!k;$('text').hidden=!k
  $('tabs').replaceChildren()
- for(const [key,title] of Object.entries({'':'Ma chambre',guide:'Hôtel',menu:'Restaurant',bar:'Minibar'})){
- if(key&&!m[key]?.trim())continue
+ for(const [key,title] of Object.entries({'':'Ma chambre',guide:'Hôtel',contacts:'Contacts',menu:'Restaurant',bar:'Minibar'})){
+ if(key&&key!=='guide'&&!m[key]?.trim())continue
  button('tabs',title,()=>tab(key),key===k)
  if(key===k&&k){
  const h=document.createElement('h2'),p=document.createElement('p')
  h.textContent=title;p.textContent=m[key];$('text').replaceChildren(h,p)
+ if(['bar','contacts','guide'].includes(k)){
+  $('text').replaceChildren()
+  hotel.render($('text'),k==='guide'?hotel.info.filter(key=>m[key]||key==='guide'):[k])
+ }
  if(k==='menu'&&Object.keys(m.dishes||{}).length){
   p.remove()
   for(const label of m.menu.split('\n').map(x=>x.trim()).filter(Boolean)){
@@ -133,12 +146,14 @@ async function load(){
  v.pins.forEach((item,i)=>{
  const b=button('stage',i+1,()=>show(current,i),j===i)
  b.style.left=item.x+'%';b.style.top=item.y+'%';b.setAttribute('aria-label',item.name)
- button('places',(i+1)+' · '+item.name,()=>show(current,i),i===j)
+ button('places',(i+1)+' · '+item.name,()=>{show(current,i);if(hotel.kind(item.name))$('card').scrollIntoView({block:'nearest'})},i===j)
  })
  $('card').hidden=!p
  if(!p)return
  $('label').textContent=p.name;$('number').textContent='Repère '+(j+1)
- $('note').textContent=p.note
+ $('note').textContent=m.bar&&hotel.kind(p.name)==='bar'?p.note.replace('Pour les tarifs, contactez la réception.',''):p.note
+ $('objectInfo').replaceChildren()
+ hotel.object($('objectInfo'),p.name)
  const dest=views.findIndex(t=>t.title===p.target),bar=p.name.toLowerCase().includes('minibar')&&m.bar
  $('jump').hidden=dest<0&&!bar
  $('jump').textContent=bar?'Voir les tarifs →':'Voir · '+p.target+' →'
@@ -157,9 +172,9 @@ async function load(){
  }
  $('query').onkeydown=e=>{if(e.key==='Enter')$('results').querySelector('button')?.click()}
  const open=(i,j)=>{tab('');show(i,j);$('stage').scrollIntoView({block:'center'})}
- if(m.refs?.length)installCamera(views,open,m.refs,true,m)
+ if(m.refs?.length)installCamera(views,open,m.refs,true,m,hotel)
  else $('launch').hidden=true
- installConcierge(m,open,tab)
+ installConcierge(m,open,tab,hotel)
  if(m.services){
   $('serviceBox').hidden=false
   for(const [title,items] of [['Réception',['Ménage','Serviettes','Réception']],['Restaurant',m.menu.split('\n')],['Minibar',m.bar.split('\n')]]){

@@ -1,4 +1,4 @@
-function installConcierge(m,open,tab){
+function installConcierge(m,open,tab,hotel){
  const dialog=$('assistant'),history=$('conversation')
  const config=m.concierge||{}
  if(config.mode==='off'){$('help').hidden=true;return}
@@ -52,6 +52,12 @@ function installConcierge(m,open,tab){
   if(previous&&/^(et )?(le prix|combien|prix|how much|9adech|b9adech|قداش)[ ?.]*$/i.test(q.trim()))q+=' '+previous.title
   const exact=faq.find(([title])=>normalize(title)===normalize(q.trim()))
   if(exact){previous={title:exact[0]};return line(exact[1])}
+  const direct=hotel.answer(q)
+  if(direct){
+   previous=direct
+   const p=line(direct.title+'\n'+direct.body)
+   link(p,direct);return
+  }
   const known=docs.find(d=>d.go&&normalize(q).includes(normalize(d.title))&&d.title.length>3)
   if(config.mode==='ai'&&!known&&!docs.some(d=>d.labels.some(t=>words(q).includes(t)))){
    dialog.dataset.busy='1'
@@ -90,7 +96,7 @@ function installConcierge(m,open,tab){
  }
  $('help').onclick=()=>{dialog.show();window.scrollTo(0,0);$('question').focus()}
  dialog.onkeydown=e=>{if(e.key==='Escape')dialog.close()}
- for(const q of [...faq.map(([q])=>q),'Win el télécommande ?','Climatisation','Prix du minibar'].slice(0,3))button('suggest',q,()=>reply(q))
+ for(const q of [...faq.map(([q])=>q),'Win el télécommande ?','Climatisation','Prix du minibar','Contacts','Horaires du petit-déjeuner','Propose un menu','Activités à Tunis'].slice(0,9))button('suggest',q,()=>reply(q))
  $('ask').onsubmit=e=>{e.preventDefault();if(dialog.dataset.busy)return;reply($('question').value);$('question').value=''}
 }
 
