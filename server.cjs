@@ -108,6 +108,8 @@ const endpoint=async(req,res)=>{
   return send(200,JSON.stringify(state?{...state,qr:state.url&&await qr.toDataURL(state.url,{width:330})}:{}),'application/json')
  }
  if(action==='publish'){
+ const reason=!token&&accounts.plans.limit(hotel)
+ if(reason)return send(409,reason)
  if(mobile?.id===id)mobile.scan.stop()
  const body=JSON.stringify(clean({...model,hotel:workspace.name}))
  token??=randomBytes(24).toString('hex')
@@ -147,6 +149,13 @@ const endpoint=async(req,res)=>{
   if(!accounts.owned(req,hotel))return missing()
   const refs='local-preview/film-refs.json'
   return send(200,fs.existsSync(refs)?fs.readFileSync(refs):'[]','application/json')
+ }
+ if(path==='/objects.js')return file('apps/admin/objects.js')
+ if(path==='/objects.tflite'&&fs.existsSync('local-preview/objects.tflite'))return send(200,fs.readFileSync('local-preview/objects.tflite'),'application/octet-stream')
+ if(path==='/vision_bundle.mjs'||/^\/wasm\/vision_wasm_(module_)?internal\.(js|wasm)$/.test(path)){
+  const bytes=fs.readFileSync('node_modules/@mediapipe/tasks-vision'+path)
+  res.writeHead(200,{'Content-Type':path.endsWith('.wasm')?'application/wasm':'text/javascript'})
+  return res.end(bytes)
  }
  if(path==='/login.jpg')return file(fs.existsSync('PHOTOS/login.jpg')?'PHOTOS/login.jpg':'apps/admin/room.svg')
  if(path==='/')return file('apps/admin/hotels.html')

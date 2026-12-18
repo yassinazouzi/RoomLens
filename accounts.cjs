@@ -6,6 +6,7 @@ module.exports=function(db,port){
  function reception(req,id){
   return db.prepare('SELECT h.id,h.name FROM hotels h JOIN reception r ON r.hotel=h.id WHERE r.hotel=? AND r.email=?').get(id||'',session(req).email)
  }
+ const plans=require('./plans.cjs')(db)
  const sessions=new Map(),cookie='roomlens'+port
  let attempts=[]
  function session(req){
@@ -55,6 +56,10 @@ module.exports=function(db,port){
    if(action==='remove')db.prepare('DELETE FROM reception WHERE hotel=? AND email=?').run(id,staff)
    return ok(db.prepare('SELECT email FROM reception WHERE hotel=? ORDER BY email').all(id))
   }
+  if(action==='extension'){
+   if(!owned(req,id))return send(403,'Accès refusé')
+   plans.request(id)
+  }
   if(action==='create'){
    if(typeof name!=='string'||!name.trim()||name.length>100)return send(400,'Indiquez le nom de l’hôtel.')
    const key=randomUUID()
@@ -74,7 +79,7 @@ module.exports=function(db,port){
    if(!r.changes)return send(409,'Une autre fenêtre a modifié cet hôtel. Rechargez avant de continuer.')
    return ok({revision:input.revision+1})
   }
-  return ok({email,staff:db.prepare('SELECT h.id,h.name FROM hotels h JOIN reception r ON h.id=r.hotel WHERE r.email=?').all(email),hotels:db.prepare('SELECT id,name,revision,(SELECT count(*) FROM rooms WHERE hotel_id=hotels.id) AS published FROM hotels WHERE owner=? ORDER BY rowid').all(email)})
+  return ok({email,staff:db.prepare('SELECT h.id,h.name FROM hotels h JOIN reception r ON h.id=r.hotel WHERE r.email=?').all(email),hotels:db.prepare('SELECT id,name,revision,(SELECT count(*) FROM rooms WHERE hotel_id=hotels.id) AS published FROM hotels WHERE owner=? ORDER BY rowid').all(email).map(h=>({...h,subscription:plans.get(h.id)}))})
  }
- return {account,owned,reception}
+ return {account,owned,reception,plans}
 }

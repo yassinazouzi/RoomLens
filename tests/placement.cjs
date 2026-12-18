@@ -41,6 +41,13 @@ const server=require('node:child_process').spawn(process.execPath,['server.cjs']
  assert(await p.evaluate(()=>model.views[1].pins.length>0))
  await p.getByText('Annuler la détection',{exact:true}).click()
  assert.equal(await p.evaluate(()=>model.views[1].pins.length),0)
+ const names=await p.evaluate(async()=>{
+  const {recognize}=await import('/objects.js')
+  const im=new Image();im.src=room.image;await im.decode()
+  return (await recognize(im)).map(p=>p.name)
+ })
+ console.log('Modèle générique',names)
+ assert(names.includes('Télévision'))
  console.log('OK')
  }finally{await browser.close();server.kill()}
 })()

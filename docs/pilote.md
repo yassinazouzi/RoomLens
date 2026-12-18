@@ -36,3 +36,13 @@ Tester le même QR sur Chrome Android et Safari iOS. Vérifier le direct sous pl
 Exécuter `npm run backup`. Le script vérifie l’intégrité SQLite puis copie les photos, modèles et références AR dans un nouveau sous-dossier de backups. Conserver une copie chiffrée hors du PC. Pour restaurer, arrêter le serveur, sauvegarder l’état actuel et rétablir la base et les dossiers du même instantané.
 
 `npm test` utilise Edge et les médias privés du pilote dans PHOTOS et local-preview. Ces médias sont exclus de Git. `node tests/gateway.cjs` teste le port de publication sans exposition Internet.
+
+## Reconnaissance des objets
+
+Après installation, exécuter `npm run install-vision` une fois pour télécharger et vérifier EfficientDet Lite0. La détection a lieu dans le navigateur de l’éditeur. Les repères de référence sont prioritaires. Le modèle propose aussi des équipements courants sur une photo inédite. Vérifier les emplacements avant publication. Sans ce fichier, le placement utilise uniquement les références. Le test de placement complet nécessite le modèle.
+
+## Abonnements
+
+Les nouveaux hôtels démarrent en mode Pilote sans limite. Dans **Mes hôtels → Abonnements et capacité**, le propriétaire consulte le nombre de guides et peut enregistrer une demande d’extension. Les demandes sont locales, sans notification externe ni débit.
+
+Sur le PC hébergeant la base, le gestionnaire peut afficher les demandes avec `npm run plans -- list`. Pour appliquer une formule convenue, utiliser `npm run plans -- assign ID_HOTEL NOM_FORMULE QUOTA AAAA-MM-JJ`. Le quota compte les guides publiés. La date inclut le dernier jour en UTC. Le dépassement ou l’expiration bloque seulement les nouvelles publications. Les guides existants restent consultables, modifiables et révocables.

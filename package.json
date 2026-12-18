@@ -3,6 +3,7 @@
   "private": true,
   "dependencies": {
     "@google/model-viewer": "^4.4.0",
+    "@mediapipe/tasks-vision": "^1.4.0",
     "jsfeat": "^0.0.8",
     "jsqr": "^1.4.0",
     "qrcode": "^1.5.4"
@@ -10,7 +11,9 @@
   "scripts": {
     "start": "node server.cjs",
     "backup": "node backup.cjs",
-    "test": "node tests/gateway.cjs && node tests/editor.cjs && node tests/tour.cjs && node tests/placement.cjs && node tests/mobile.cjs && node tests/publish.cjs"
+    "test": "node tests/plans.cjs && node tests/gateway.cjs && node tests/editor.cjs && node tests/tour.cjs && node tests/placement.cjs && node tests/mobile.cjs && node tests/publish.cjs",
+    "install-vision": "node install-vision.cjs",
+    "plans": "node plans.cjs"
   },
   "devDependencies": {
     "playwright-core": "^1.66.0"

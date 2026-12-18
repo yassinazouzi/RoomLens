@@ -201,6 +201,7 @@ if(window.workspace && typeof RoomVision!=='undefined'){
    const refs=own?await build(views().filter(v=>v!==start||all).map(v=>({...v,pins:v.pins.filter(p=>!p.automatic)}))):await (bank??=build(examples))
    const film=own?[]:await fetch('/placement-refs?hotel='+encodeURIComponent(workspace.id)).then(r=>r.ok?r.json():[]).catch(()=>[])
    const changes=[]
+   let vision=await import('/objects.js').catch(()=>null)
    let skipped=0
    for(const [i,{view,src}] of jobs.entries()){
     if(!valid())return
@@ -219,6 +220,9 @@ if(window.workspace && typeof RoomVision!=='undefined'){
       candidates.push({...hit,x:100*hit.x/w,y:100*hit.y/h})
      }
     }
+    if(vision)try{
+     candidates.push(...await vision.recognize(img))
+    }catch(error){console.warn('Détection générique indisponible',error);vision=null}
     changes.push({view,candidates:candidates.sort((a,b)=>b.score-a.score)})
    }
    if(!valid())return
@@ -237,6 +241,7 @@ if(window.workspace && typeof RoomVision!=='undefined'){
       Object.assign(existing,{x,y})
      }else{
       const p={name,x,y,note:hit.note||'Repéré sur la vue « '+view.title+' ».',automatic:true}
+      if(hit.source)p.source=hit.source
       if(hit.target&&views().some(v=>v.title===hit.target))p.target=hit.target
       view.pins.push(p);added.push({view,p})
      }
@@ -249,7 +254,7 @@ if(window.workspace && typeof RoomVision!=='undefined'){
     if(first)index=room.pins.indexOf(first.p)
     adding=false;save();draw();undo.hidden=false
    }
-   report.textContent=(n?added.length+' ajout(s) · '+moved.length+' déplacement(s) · Vérifiez les positions avant publication.':'Aucun nouveau repère fiable.')+(skipped?' Photos illisibles · '+skipped:'')
+   report.textContent=(n?added.length+' ajout(s) · '+moved.length+' déplacement(s) · Vérifiez les positions avant publication.':'Aucun nouveau repère fiable.')+(vision?'':' · Modèle générique indisponible')+(skipped?' Photos illisibles · '+skipped:'')
   }catch{if(valid())report.textContent='Analyse interrompue. Vérifiez les références et les photos.';bank=null}
   finally{if(current===version)detect.disabled=batch.disabled=undo.disabled=false}
  }

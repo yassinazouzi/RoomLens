@@ -21,7 +21,7 @@ main:has(#dashboard:not([hidden])) figure{display:none}
 <small>ESPACE HÔTELIER</small><h1 id="title">Connexion</h1>
 <form id="auth" novalidate><label>Adresse e-mail<input type="email" id="email" autocomplete="username" required></label><label>Mot de passe<input type="password" id="pass" minlength="12" maxlength="256" autocomplete="current-password" required></label><small id="length">12 caractères minimum · compte local sur ce PC</small><p id="feedback" role="alert" style="color:#982e20"></p><button id="submit">Se connecter</button></form>
 <button id="toggle">Créer un compte</button>
-<div id="dashboard" hidden><input type="search" id="filterHotels" placeholder="Rechercher un hôtel" aria-label="Rechercher un hôtel"><div id="list"></div><form id="create"><label>Nouvel établissement<input id="hotel" maxlength="100" placeholder="Nom de l’hôtel" required></label><button>Ajouter l’hôtel</button></form><p>Chaque hôtel commence avec la Suite Fell comme exemple. Le premier hôtel créé sur ce PC récupère les guides déjà publiés.</p></div>
+<div id="dashboard" hidden><input type="search" id="filterHotels" placeholder="Rechercher un hôtel" aria-label="Rechercher un hôtel"><div id="list"></div><details id="subscriptions" style="margin:20px 0;background:#f5f9f7;padding:16px;border-radius:12px"><summary style="cursor:pointer;font-weight:600">Abonnements et capacité</summary><div id="usage"></div><p>Les demandes sont enregistrées pour le gestionnaire RoomLens. Aucun prélèvement automatique.</p></details><form id="create"><label>Nouvel établissement<input id="hotel" maxlength="100" placeholder="Nom de l’hôtel" required></label><button>Ajouter l’hôtel</button></form><p>Chaque hôtel commence avec la Suite Fell comme exemple. Le premier hôtel créé sur ce PC récupère les guides déjà publiés.</p></div>
 <p id="error" role="alert"></p></section></main>
 <script>
 const el=id=>document.getElementById(id)
@@ -42,6 +42,19 @@ async function request(action,fields={}){
  el('out').hidden=el('dashboard').hidden=false
  el('title').textContent='Mes hôtels'
  el('list').replaceChildren()
+ el('subscriptions').hidden=!result.hotels.length
+ el('usage').replaceChildren()
+ for(const h of result.hotels){
+  const plan=h.subscription
+  const row=document.createElement('div'),info=document.createElement('div'),b=document.createElement('button')
+  row.style.cssText='display:flex;flex-wrap:wrap;align-items:center;gap:10px;border-bottom:1px solid #d7e4df;padding:14px 0'
+  info.style.cssText='flex:1 1 180px;overflow-wrap:anywhere;white-space:pre-line'
+  info.textContent=h.name+' · '+plan.plan+'\n'+h.published+(plan.quota?' / '+plan.quota:'')+' guides publiés'+(plan.untilDate?' · '+(plan.expired?'Expiré le ':'Valable au ')+plan.untilDate.split('-').reverse().join('/'):'')
+  b.textContent=plan.pending?'Demande enregistrée':plan.expired?'Demander un renouvellement':'Demander une extension'
+  b.disabled=plan.pending
+  b.onclick=async()=>{b.disabled=true;await request('extension',{id:h.id});if(b.isConnected)b.disabled=false}
+  row.append(info,b);el('usage').append(row)
+ }
  for(const h of [...result.hotels,...result.staff.map(h=>({...h,staff:true}))]){
  const a=document.createElement('a'),s=document.createElement('small')
  a.href=(h.staff?'/reception':'/editor')+'?hotel='+h.id;a.textContent=h.name+' →'
