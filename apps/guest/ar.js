@@ -1,7 +1,8 @@
-function installCamera(views,open,refs=[],guide=false){
+function installCamera(views,open,refs=[],guide=false,roomData={}){
  const dialog=$('camera'),canvas=$('feed'),video=$('cameraVideo'),status=$('scanStatus')
  const ctx=canvas.getContext('2d',{willReadFrequently:true})
  let stream,timer,epoch=0,selected,last=0,callback,paused=false,misses=0
+ const numbers=new Map([...new Set(refs.map(r=>r.name))].map((name,i)=>[name,i+1]))
  const tracking=refs.length?RoomVision.tracker(refs):null
  const pause=$('pause'),again=$('again')
  const say=message=>{if(status.textContent!==message)status.textContent=message}
@@ -19,7 +20,7 @@ function installCamera(views,open,refs=[],guide=false){
   const change=()=>{
    focusView.box.hidden=!visual
    mode.textContent=visual?'Utiliser les étiquettes QR':'Tester sans étiquette'
-   hint.textContent=visual?'Cadrez en paysage le bureau ou le meuble TV. Les points indiquent les emplacements estimés.':'Visez une étiquette RoomLens.'
+   hint.textContent=visual?'Cadrez un équipement et son environnement. Les points indiquent les emplacements estimés.':'Visez une étiquette RoomLens.'
   }
   mode.onclick=()=>{
    visual=!visual;selected=null;last=0;misses=0;tracking.reset();$('found').hidden=true;change()
@@ -49,8 +50,26 @@ function installCamera(views,open,refs=[],guide=false){
   last=Date.now();misses=0
   const size=Math.max(14,Math.round(width/26))
   ctx.font='600 '+size+'px system-ui'
+  const busy=hits.length>2||hits.length===2&&Math.abs(hits[0].y-hits[1].y)<h*.18
+  const taken=[]
   for(const hit of hits){
    const x=hit.x*width/w,y=hit.y*height/h
+   if(busy){
+    const radius=Math.max(12,width/36)
+    let u=x,t=y
+    for(let j=0;j<240;j++){
+     const d=Math.floor((j+15)/16)*radius
+     u=Math.max(radius,Math.min(width-radius,x+d*Math.cos(j*Math.PI/8)))
+     t=Math.max(radius,Math.min(height-radius,y+d*Math.sin(j*Math.PI/8)))
+     if(taken.every(([a,b])=>Math.hypot(a-u,b-t)>radius*2.1))break
+    }
+    taken.push([u,t])
+    ctx.save();ctx.strokeStyle='white';ctx.lineWidth=2
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,t);ctx.stroke()
+    ctx.fillStyle='#103e34';ctx.beginPath();ctx.arc(u,t,radius-1,0,Math.PI*2);ctx.fill();ctx.stroke()
+    ctx.fillStyle='white';ctx.font='bold '+radius+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
+    ctx.fillText(numbers.get(hit.name),u,t);ctx.restore();continue
+   }
    const bw=Math.min(width,ctx.measureText(hit.name).width+20)
    const lx=Math.min(width-bw,Math.max(0,x-bw/2))
    const below=(hit.name==='Bouilloire'||y<size*3)&&y<height-size*3
@@ -63,8 +82,9 @@ function installCamera(views,open,refs=[],guide=false){
   say('Position estimée à partir des vues de référence.')
   $('found').hidden=false
   const names=hits.map(hit=>hit.name).join(' · ')
-  if($('object').textContent!==names){
-   $('object').textContent=names
+  if($('object').dataset.names!==names||$('object').dataset.compact!==String(busy)){
+   $('object').dataset.names=names;$('object').dataset.compact=String(busy)
+   $('object').textContent=hits.length>2?hits.length+' éléments repérés':names
    const panel=$('instructions')
    panel.replaceChildren()
    for(const hit of hits){
@@ -74,9 +94,20 @@ function installCamera(views,open,refs=[],guide=false){
     notice.style.display='block'
     notice.style.marginBottom='6px'
     const title=document.createElement('b')
-    title.textContent=hit.name+' · '
+    title.textContent=(busy?numbers.get(hit.name)+' · ':'')+hit.name+' · '
     const fallback={'Télécommande':'Sur le meuble TV. Le bouton rouge en haut à gauche allume la télévision.','Bouilloire':'Sur le meuble TV, près des tasses.','Téléphone':'Sur le bureau derrière la tête de lit.'}
-    notice.append(title,guide&&item?.note?item.note:fallback[hit.name]||'')
+    const desk=['Brochure rouge','Dépliant beige','Livre vert','Magazine','Carte QR','Fiche du téléphone','Vase','Boîte à mouchoirs']
+    const zone=desk.includes(hit.name)?'Bureau':['Guide TV','Tasses','Sachets','Décapsuleur','Verres'].includes(hit.name)?'Coin thé':null
+    const info=roomData.notices?.[hit.name]
+    notice.append(title,info||(guide&&item?.note?item.note:fallback[hit.name])||(zone==='Bureau'?'Sur le bureau derrière le lit.':zone?'Sur le meuble TV.':'Position estimée dans la scène.'))
+    if(guide&&zone){
+     const idx=views.findIndex(v=>v.title===zone)
+     if(idx>=0){
+      const link=document.createElement('button');link.textContent='Voir la photo';link.onclick=()=>{dialog.close();open(idx,0)}
+      notice.append(' ',link)
+     }
+    }
+    if(guide&&roomData.bar&&hit.name==='Télécommande')notice.append(document.createElement('br'),'Minibar sous la TV · '+roomData.bar)
     panel.append(notice)
     if(guide&&hit.name==='Télécommande'){
      const detail=pins.find(p=>p.name==='Télécommande TV')
@@ -128,7 +159,7 @@ function installCamera(views,open,refs=[],guide=false){
   ctx.fillText(label,x+12,y+size*1.35,bw-24)
   if(selected!==target){
    if(guide)$('see').hidden=false
-   selected=target;status.textContent='Repère détecté'
+   $('object').dataset.names='';selected=target;status.textContent='Repère détecté'
    $('found').hidden=false;$('object').textContent=target.p.name;$('instructions').textContent=target.p.note
   }
  }
@@ -196,7 +227,7 @@ function installCamera(views,open,refs=[],guide=false){
   if(!f)return
   stop();const id=epoch
   try{
-   const img=await createImageBitmap(f)
+   const img=await createImageBitmap(f,{imageOrientation:'from-image'})
    if(id===epoch)frame(img,img.width,img.height,true)
    img.close()
   }catch{status.textContent='Image illisible. Essayez une photo JPG.'}

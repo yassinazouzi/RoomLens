@@ -209,7 +209,7 @@ const RoomVision=(()=>{
   box.append(field);host.after(box)
   field.onchange=refresh
   return {box,filter:hits=>field.value?hits.filter(h=>h.name===field.value):hits,
-   hint:()=>!field.value?'Cadrez le meuble TV ou le téléphone du bureau en paysage.':field.value==='Téléphone'?'Visez le bureau derrière le lit.':'Visez le dessus du meuble TV, avec la bouilloire et les tasses.'}
+   hint:()=>!field.value?'Cadrez un objet avec son environnement. Gardez le téléphone stable.':/téléphone|brochure|magazine|livre|dépliant|carte qr/i.test(field.value)?'Visez le bureau derrière le lit.':/bouilloire|tasses|télécommande|guide tv/i.test(field.value)?'Visez le meuble TV.':'Cadrez la zone de cet équipement.'}
  }
  return {focusControl,features,detect:(source,w,h,refs)=>screen(search(source,w,h,refs),w,h),tracker}
 })()

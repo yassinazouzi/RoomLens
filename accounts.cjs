@@ -2,6 +2,10 @@ const {randomUUID,randomBytes,scryptSync,timingSafeEqual}=require('node:crypto')
 module.exports=function(db,port){
  db.exec('CREATE TABLE IF NOT EXISTS owners(email TEXT PRIMARY KEY,salt TEXT,secret BLOB); CREATE TABLE IF NOT EXISTS hotels(id TEXT PRIMARY KEY,owner TEXT,name TEXT,drafts TEXT,revision INTEGER DEFAULT 0,legacy INTEGER DEFAULT 0)')
  if(!db.prepare('PRAGMA table_info(rooms)').all().some(c=>c.name==='hotel_id'))db.exec('ALTER TABLE rooms ADD COLUMN hotel_id TEXT')
+ db.exec('CREATE TABLE IF NOT EXISTS reception(hotel TEXT,email TEXT,PRIMARY KEY(hotel,email))')
+ function reception(req,id){
+  return db.prepare('SELECT h.id,h.name FROM hotels h JOIN reception r ON r.hotel=h.id WHERE r.hotel=? AND r.email=?').get(id||'',session(req).email)
+ }
  const sessions=new Map(),cookie='roomlens'+port
  let attempts=[]
  function session(req){
@@ -41,6 +45,16 @@ module.exports=function(db,port){
    res.setHeader('Set-Cookie',cookie+'='+token+'; HttpOnly; SameSite=Strict; Path=/; Max-Age=43200')
   }
   if(!email)return action==='list'?ok({}):send(401,'Reconnectez-vous.')
+  if(['team','grant','remove'].includes(action)){
+   if(!owned(req,id))return send(403,'Accès refusé.')
+   const staff=String(input.staff||'').trim().toLowerCase()
+   if(action==='grant'){
+    if(staff===email||!db.prepare('SELECT 1 FROM owners WHERE email=?').get(staff))return send(400,'Indiquez un autre compte RoomLens existant.')
+    db.prepare('INSERT OR IGNORE INTO reception VALUES(?,?)').run(id,staff)
+   }
+   if(action==='remove')db.prepare('DELETE FROM reception WHERE hotel=? AND email=?').run(id,staff)
+   return ok(db.prepare('SELECT email FROM reception WHERE hotel=? ORDER BY email').all(id))
+  }
   if(action==='create'){
    if(typeof name!=='string'||!name.trim()||name.length>100)return send(400,'Indiquez le nom de l’hôtel.')
    const key=randomUUID()
@@ -60,7 +74,7 @@ module.exports=function(db,port){
    if(!r.changes)return send(409,'Une autre fenêtre a modifié cet hôtel. Rechargez avant de continuer.')
    return ok({revision:input.revision+1})
   }
-  return ok({email,hotels:db.prepare('SELECT id,name,revision,(SELECT count(*) FROM rooms WHERE hotel_id=hotels.id) AS published FROM hotels WHERE owner=? ORDER BY rowid').all(email)})
+  return ok({email,staff:db.prepare('SELECT h.id,h.name FROM hotels h JOIN reception r ON h.id=r.hotel WHERE r.email=?').all(email),hotels:db.prepare('SELECT id,name,revision,(SELECT count(*) FROM rooms WHERE hotel_id=hotels.id) AS published FROM hotels WHERE owner=? ORDER BY rowid').all(email)})
  }
- return {account,owned}
+ return {account,owned,reception}
 }

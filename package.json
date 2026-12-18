@@ -1,1 +1,18 @@
-{"name":"roomlens","private":true,"dependencies":{"jsfeat":"^0.0.8","jsqr":"^1.4.0","qrcode":"^1.5.4"},"scripts":{"start":"node server.cjs"}}
+{
+  "name": "roomlens",
+  "private": true,
+  "dependencies": {
+    "@google/model-viewer": "^4.4.0",
+    "jsfeat": "^0.0.8",
+    "jsqr": "^1.4.0",
+    "qrcode": "^1.5.4"
+  },
+  "scripts": {
+    "start": "node server.cjs",
+    "backup": "node backup.cjs",
+    "test": "node tests/gateway.cjs && node tests/editor.cjs && node tests/tour.cjs && node tests/placement.cjs && node tests/mobile.cjs && node tests/publish.cjs"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.66.0"
+  }
+}

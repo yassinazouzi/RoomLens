@@ -1,8 +1,6 @@
 # RoomLens · SaaS hôtelier
 
-RoomLens est un nom de travail. Ce dépôt contient le cadrage et les dossiers de développement. Ouvrir [le configurateur](apps/admin/index.html) dans Edge ou Chrome. Importer un fichier depuis [PHOTOS](PHOTOS/README.md). Les données restent dans le navigateur local. Les copies sont indépendantes. Le serveur SaaS et les QR ne sont pas encore disponibles.
-
-Le premier parcours à livrer permet à un hôtel de configurer une chambre témoin, de réutiliser sa configuration pour un étage et de publier un guide mobile accessible par QR code.
+RoomLens propose un pilote multi-hôtel sur Node.js et SQLite. Consulter le [guide du pilote](docs/pilote.md) pour lancer le serveur, publier le QR, configurer le concierge et gérer les demandes. Les documents de cadrage décrivent aussi les fonctionnalités prévues.
 
 ## Par où commencer
 

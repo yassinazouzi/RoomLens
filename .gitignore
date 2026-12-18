@@ -9,3 +9,5 @@ roomlens.sqlite*
 local-preview/
 *.pem
 *.key
+private-models/
+backups/

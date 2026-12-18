@@ -69,7 +69,7 @@ function draw(){ window.checkScan?.();gallery()
  document.body.classList.toggle('preview',guest)
  $('heading').textContent=guest?model.name:'Configurateur'
  $('preview').textContent=guest?'Retour à l’éditeur':'Aperçu client'
- $('rooms').replaceChildren(...data.map((r,i)=>new Option(r.name,i,false,r===model)))
+ $('rooms').replaceChildren(...data.map((r,i)=>new Option([r.name,r.category,r.floor&&"Étage "+r.floor].filter(Boolean).join(" · "),i,false,r===model)))
  $('photo').src=room.image||'room.svg'
  $('hint').textContent=adding?'Cliquez sur la vue pour placer le repère.':(room.image?'Photo locale':'Illustration')+' · Faites glisser les repères.'
  $('photo').style.cursor=adding?'crosshair':'default'
@@ -148,7 +148,7 @@ $('file').onchange=async e=>{
   const old=room.image; $('strip').source=null
   room.image=canvas.toDataURL('image/jpeg',.8)
   if(!save()){room.image=old;alert('Photo trop volumineuse pour le stockage local.')}
-  adding=false;draw();window.scanRoom?.()
+  adding=false;draw();window.scanRoom?.(true)
  }catch{alert('Photo illisible. Choisissez une image JPG, PNG ou WebP.')}
 }
 draw()
@@ -156,17 +156,22 @@ if(window.workspace){
  $('status').textContent='Serveur local'
  if(!workspace.revision)save()
 }
-if(location.protocol==='http:' && typeof RoomVision!=='undefined'){
+if(window.workspace && typeof RoomVision!=='undefined'){
  const detect=document.createElement('button'),undo=document.createElement('button')
- detect.textContent='Détecter les équipements'
+ const batch=document.createElement('button')
+ detect.textContent='Placement auto · Photo'
+ batch.textContent='Toute la chambre'
+ batch.title='Placer les équipements sur toutes les photos'
+ for(const el of [detect,batch,undo])el.className='edit'
+
  undo.textContent='Annuler la détection';undo.hidden=true
  const report=document.createElement('p')
  report.className='edit';report.setAttribute('role','status')
- $('upload').after(detect,undo)
+ $('upload').after(detect,batch,undo)
  $('upload').parentElement.after(report)
  let bank,version=0,previous
  const examples=structuredClone(suite.views)
- async function build(){
+ async function build(examples){
   const refs=[]
   for(const view of examples){
    const img=new Image();img.src=view.image
@@ -174,7 +179,7 @@ if(location.protocol==='http:' && typeof RoomVision!=='undefined'){
    const w=img.naturalWidth,h=img.naturalHeight,k=7/Math.max(w,h)
    const pts=RoomVision.features(img,w,h)
    for(const p of view.pins){
-    if(/minibar/i.test(p.name))continue
+    if(/minibar/i.test(p.name)||!p.name.trim())continue
     const x=p.x*w*k,y=p.y*h*k
     const keys=pts.filter(q=>Math.hypot(q.x-x,q.y-y)<95).slice(0,50)
     if(keys.length>=9)refs.push({name:p.name,x,y,keys})
@@ -182,40 +187,88 @@ if(location.protocol==='http:' && typeof RoomVision!=='undefined'){
   }
   return refs
  }
- async function scan(){
-  const current=++version,target=room,src=room.image
-  detect.disabled=true;report.textContent='Analyse locale des équipements…'
+
+ const keyOf=name=>name.toLowerCase().trim().replace(/[- ]/g,'')
+ const pause=()=>new Promise(resolve=>setTimeout(resolve,0))
+ async function scan(replace=false,all=false){
+  const current=++version,owner=model,start=room
+  const jobs=(all?views():[room]).map(view=>({view,src:view.image}))
+  const valid=()=>current===version&&model===owner&&!guest&&room===start&&jobs.every(j=>j.src===j.view.image)
+  detect.disabled=batch.disabled=undo.disabled=true
+  report.textContent='Préparation des références visuelles…'
   try{
-   const img=new Image();img.src=src;await img.decode()
-   const refs=await (bank??=build())
-   if(current!==version||room!==target||room.image!==src||guest)return
-   const hits=RoomVision.detect(img,img.naturalWidth,img.naturalHeight,refs).filter(h=>h.score>=9)
-   const added=[]
-   for(const hit of hits){
-    const x=100*hit.x/img.naturalWidth,y=100*hit.y/img.naturalHeight
-    if([...room.pins,...added].some(p=>p.name===hit.name||Math.hypot(p.x-x,p.y-y)<5))continue
-    added.push({name:hit.name,x,y,note:'',automatic:true})
+   const own=owner.calibration==='custom'
+   const refs=own?await build(views().filter(v=>v!==start||all).map(v=>({...v,pins:v.pins.filter(p=>!p.automatic)}))):await (bank??=build(examples))
+   const film=own?[]:await fetch('/placement-refs?hotel='+encodeURIComponent(workspace.id)).then(r=>r.ok?r.json():[]).catch(()=>[])
+   const changes=[]
+   let skipped=0
+   for(const [i,{view,src}] of jobs.entries()){
+    if(!valid())return
+    report.textContent='Analyse · '+(i+1)+' / '+jobs.length+' · '+view.title
+    await pause()
+    const img=new Image();img.src=src
+    try{await img.decode()}catch{skipped++;continue}
+    if(!valid())return
+    const w=img.naturalWidth,h=img.naturalHeight
+    const matches=!own&&examples.find(v=>v.image===src)
+    const candidates=(matches?.pins||[]).map(p=>({...p,score:1000}))
+    for(const group of [refs,film]){
+     if(!group.length)continue
+     for(const hit of RoomVision.detect(img,w,h,group)){
+      if(hit.score<9)continue
+      candidates.push({...hit,x:100*hit.x/w,y:100*hit.y/h})
+     }
+    }
+    changes.push({view,candidates:candidates.sort((a,b)=>b.score-a.score)})
    }
-   if(!added.length){report.textContent=hits.length?'Les équipements reconnus sont déjà marqués.':'Aucune nouvelle correspondance fiable avec les photos de référence.';return}
-   previous={target,added};index=room.pins.length;room.pins.push(...added)
-   save();draw();undo.hidden=false
-   report.textContent='Repères ajoutés · '+added.map(p=>p.name).join(', ')+'. Vérifiez les positions et complétez les notices.'
-  }catch{report.textContent='Photo inaccessible pour la détection.'}
-  finally{if(current===version)detect.disabled=false}
+   if(!valid())return
+   const added=[],moved=[]
+   for(const {view,candidates} of changes){
+    const seen=new Set()
+    for(const hit of candidates){
+     const {name,x,y}=hit,key=keyOf(name)
+     if(seen.has(key))continue
+     seen.add(key)
+     const existing=view.pins.find(p=>keyOf(p.name)===key)
+     if(existing&&!replace)continue
+     if(view.pins.some(p=>p!==existing&&Math.hypot(p.x-x,p.y-y)<4))continue
+     if(existing){
+      moved.push({p:existing,x:existing.x,y:existing.y})
+      Object.assign(existing,{x,y})
+     }else{
+      const p={name,x,y,note:hit.note||'Repéré sur la vue « '+view.title+' ».',automatic:true}
+      if(hit.target&&views().some(v=>v.title===hit.target))p.target=hit.target
+      view.pins.push(p);added.push({view,p})
+     }
+    }
+   }
+   const n=added.length+moved.length
+   if(n){
+    previous={owner,added,moved}
+    const first=added.find(a=>a.view===room)
+    if(first)index=room.pins.indexOf(first.p)
+    adding=false;save();draw();undo.hidden=false
+   }
+   report.textContent=(n?added.length+' ajout(s) · '+moved.length+' déplacement(s) · Vérifiez les positions avant publication.':'Aucun nouveau repère fiable.')+(skipped?' Photos illisibles · '+skipped:'')
+  }catch{if(valid())report.textContent='Analyse interrompue. Vérifiez les références et les photos.';bank=null}
+  finally{if(current===version)detect.disabled=batch.disabled=undo.disabled=false}
  }
  undo.onclick=()=>{
-  if(previous?.target!==room)return
-  room.pins=room.pins.filter(p=>!previous.added.includes(p))
-  index=0;save();draw();undo.hidden=true;report.textContent='Détection annulée.'
+  if(previous?.owner!==model)return
+  for(const {view,p} of previous.added)view.pins=view.pins.filter(item=>item!==p)
+  for(const {p,x,y} of previous.moved)Object.assign(p,{x,y})
+  previous=null;index=0;save();draw();undo.hidden=true;report.textContent='Placement annulé.'
  }
- detect.onclick=scan
+ detect.onclick=()=>scan()
+ batch.onclick=()=>scan(false,true)
  window.scanRoom=scan
  let lastRoom=room,lastImage=room.image
  window.checkScan=()=>{
   if(lastRoom!==room||lastImage!==room.image||guest){
-   lastRoom=room;lastImage=room.image;version++;detect.disabled=false
-   report.textContent='';undo.hidden=true;previous=null
+   if(previous?.owner!==model||lastRoom===room&&lastImage!==room.image)previous=null
+   lastRoom=room;lastImage=room.image;version++
+   detect.disabled=batch.disabled=undo.disabled=false
+   report.textContent='';undo.hidden=!previous
   }
  }
 }
-

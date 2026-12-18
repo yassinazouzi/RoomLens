@@ -32,8 +32,27 @@ dialog{width:min(550px,96vw);border:none;background:#f6f3ec;border-radius:18px;c
  #camera[open]:has(#feed[hidden]){display:block;width:min(92vw,480px);height:auto}
  #camera[open]:has(#feed[hidden]) #viewport{display:none}
 }
+main{border-top:4px solid var(--accent,#163f36)}#brand{display:block;max-width:150px;max-height:56px;margin-bottom:12px}#brand[hidden]{display:none}
+
+body:has(#assistant[open]) main{display:none}
+#assistant[open]{display:flex;flex-direction:column;gap:12px;position:relative;inset:auto;margin:3vh auto;width:min(680px,100%);height:94dvh;padding:18px;background:#f6f3ec}
+#assistant[open]>button{align-self:flex-end}
+#assistant h2{margin:-48px 100px 8px 0;line-height:36px}
+#assistant>p{margin:0}
+#conversation{flex:1;min-height:100px;max-height:none;scrollbar-width:thin}
+#conversation p{white-space:pre-line;line-height:1.45}
+#suggest{display:flex;gap:6px;overflow:auto;flex:none}
+#suggest button{white-space:nowrap;font-size:13px}
+#ask input{flex:1;font-size:16px}
+#conversation .user,main button.sel,#ask button{background:var(--accent,#163f36);color:var(--on-accent,white)}
+@media(max-width:600px){#assistant[open]{margin:0;height:100dvh;max-height:100dvh;padding:14px 14px max(14px,env(safe-area-inset-bottom))}}
 </style>
-<main><small id="hotel"></small><h1 id="name">Guide de séjour</h1><div class="tools"><button class="sel" id="launch">Caméra AR</button><button id="help">Concierge</button></div><div id="tabs"></div>
+<main><img hidden id="brand" alt="Logo de l’hôtel"><small id="hotel"></small><h1 id="name">Guide de séjour</h1><div class="tools"><button class="sel" id="launch">Caméra AR</button><button id="help">Concierge</button></div><details hidden id="serviceBox" style="margin:14px 0;background:white;padding:14px;border-radius:14px">
+ <summary style="cursor:pointer;font-weight:600">Service en chambre</summary>
+ <form id="serviceForm"><p>La réception confirmera votre demande et le tarif éventuel.</p>
+ <select id="serviceItem" aria-label="Prestation" required style="max-width:100%;width:100%;padding:12px;border:1px solid #ccdcd6;border-radius:10px;font:inherit;margin-bottom:10px"><option value="">Choisir une prestation</option></select>
+ <button class="sel">Envoyer la demande</button><p id="serviceReply" role="status"></p></form></details>
+ <div id="tabs"></div>
 <div id="visit"><input type="search" id="query" aria-label="Rechercher" placeholder="Que cherchez-vous ?"><div id="results"></div>
 <nav id="gallery"></nav><section><div><div id="stage"><img id="photo"></div><div id="controls"><button id="prev" aria-label="Précédent">←</button><span id="caption"></span><button id="next" aria-label="Suivant">→</button></div></div>
 <div><div id="card"><small id="number"></small><h2 id="label"></h2><p id="note"></p><button id="jump"></button></div><div id="places"></div></div></section></div>
@@ -56,6 +75,13 @@ async function load(){
  const response=await fetch(location.pathname+'/data')
  if(!response.ok)throw Error()
  const m=await response.json(),views=m.views
+ if(m.logo){document.getElementById('brand').src=m.logo;document.getElementById('brand').hidden=false}
+ if(m.accent){
+  const style=document.documentElement.style
+  style.setProperty('--accent',m.accent)
+  const [r,g,b]=m.accent.slice(1).match(/../g).map(n=>parseInt(n,16))
+  style.setProperty('--on-accent',r*.299+g*.587+b*.114>148?'#101715':'white')
+ }
  $('hotel').textContent=m.hotel||'Votre séjour';$('name').textContent=document.title=m.name
  function tab(k){
  $('visit').hidden=!!k;$('text').hidden=!k
@@ -66,6 +92,28 @@ async function load(){
  if(key===k&&k){
  const h=document.createElement('h2'),p=document.createElement('p')
  h.textContent=title;p.textContent=m[key];$('text').replaceChildren(h,p)
+ if(k==='menu'&&Object.keys(m.dishes||{}).length){
+  p.remove()
+  for(const label of m.menu.split('\n').map(x=>x.trim()).filter(Boolean)){
+   const row=document.createElement('p');row.textContent=label+' ';$('text').append(row)
+   if(!Object.hasOwn(m.dishes,label))continue
+   const toggle=document.createElement('button');toggle.textContent='Voir en 3D';row.append(toggle)
+   toggle.onclick=async()=>{
+    const current=row.querySelector('model-viewer')
+    if(current){current.remove();toggle.textContent='Voir en 3D';return}
+    toggle.disabled=true
+    try{
+     await import('/model-viewer.js')
+     const viewer=document.createElement('model-viewer')
+     viewer.style.cssText='display:block;width:100%;height:300px;background:#f5f4ef;border-radius:16px'
+     viewer.setAttribute('camera-controls','');viewer.setAttribute('auto-rotate','')
+     viewer.alt=label;viewer.src=location.pathname+'/dish/'+m.dishes[label]
+     viewer.addEventListener('error',()=>{viewer.remove();toggle.textContent='3D indisponible'})
+     row.append(viewer);toggle.textContent='Fermer la 3D'
+    }catch{toggle.textContent='3D indisponible'}finally{toggle.disabled=false}
+   }
+  }
+ }
  }
  }
  }
@@ -109,9 +157,30 @@ async function load(){
  }
  $('query').onkeydown=e=>{if(e.key==='Enter')$('results').querySelector('button')?.click()}
  const open=(i,j)=>{tab('');show(i,j);$('stage').scrollIntoView({block:'center'})}
- if(m.refs?.length)installCamera(views,open,m.refs,true)
+ if(m.refs?.length)installCamera(views,open,m.refs,true,m)
  else $('launch').hidden=true
  installConcierge(m,open,tab)
+ if(m.services){
+  $('serviceBox').hidden=false
+  for(const [title,items] of [['Réception',['Ménage','Serviettes','Réception']],['Restaurant',m.menu.split('\n')],['Minibar',m.bar.split('\n')]]){
+   const group=document.createElement('optgroup');group.label=title
+   for(const item of items.map(x=>x.trim()).filter(x=>x&&x.length<=180))group.append(new Option(item,item))
+   if(group.children.length)$('serviceItem').append(group)
+  }
+  $('serviceForm').onsubmit=async e=>{
+   e.preventDefault()
+   const b=e.target.querySelector('button'),item=$('serviceItem').value
+   b.disabled=true;$('serviceReply').textContent='Envoi…'
+   try{
+    const r=await fetch(location.pathname+'/service',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({item}),signal:AbortSignal.timeout(9000)})
+    if(!r.ok)throw Error()
+    const result=await r.json()
+    $('serviceReply').textContent='Demande reçue · '+item+' · N° '+result.id.slice(0,6)
+    $('serviceItem').value=''
+   }catch{$('serviceReply').textContent='Envoi non confirmé. Contactez la réception.'}
+   finally{b.disabled=false}
+  }
+ }
  show(0)
 }
 load().catch(()=>document.querySelector('main').textContent='Guide indisponible. Contactez la réception.')
