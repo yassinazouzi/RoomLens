@@ -26,7 +26,7 @@ function installConcierge(m,open,tab,hotel){
  // Local TF-IDF index, fitted only to this published room.
  const counts=new Map()
  for(const d of docs){
-  d.labels=words(d.title)
+  d.labels=words(d.title+" "+guestLocale.translate(d.title))
   d.tokens=new Set([...d.labels,...words(d.body)])
   for(const t of d.tokens)counts.set(t,(counts.get(t)||0)+1)
  }

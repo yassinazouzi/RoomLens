@@ -49,10 +49,10 @@ function clean(m){
    return {x,y,d}
   })}
  })
- return {contacts:str(m.contacts),breakfast:str(m.breakfast),hours:str(m.hours),dress:str(m.dress),activities:str(m.activities),outings:str(m.outings),dishes:dishes.clean(m),services:m.services===true,concierge:concierge.config(m.concierge),customRefs,logo:/^data:image\/png;base64,[A-Za-z0-9+/=]{1,160000}$/.test(m.logo)?m.logo:'',calibration:m.calibration==='custom'?'custom':'suite',floor:str(m.floor),category:str(m.category),accent:/^#[0-9a-f]{6}$/i.test(m.accent)?m.accent:'#163f36',name:str(m.name),hotel:str(m.hotel),guide:str(m.guide),menu:str(m.menu),bar:str(m.bar),
+ return {translations:str(m.translations),contacts:str(m.contacts),breakfast:str(m.breakfast),hours:str(m.hours),dress:str(m.dress),activities:str(m.activities),outings:str(m.outings),dishes:dishes.clean(m),services:m.services===true,concierge:concierge.config(m.concierge),customRefs,logo:/^data:image\/png;base64,[A-Za-z0-9+/=]{1,160000}$/.test(m.logo)?m.logo:'',calibration:m.calibration==='custom'?'custom':'suite',floor:str(m.floor),category:str(m.category),accent:/^#[0-9a-f]{6}$/i.test(m.accent)?m.accent:'#163f36',name:str(m.name),hotel:str(m.hotel),guide:str(m.guide),menu:str(m.menu),bar:str(m.bar),
  views:m.views.map(v=>{
  if(!photos.some(n=>base+n===v.image)&&!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(v.image))throw Error()
- return {image:v.image,title:str(v.title),pins:v.pins.map(p=>{
+ return {panorama:v.panorama===true,image:v.image,title:str(v.title),pins:v.pins.map(p=>{
  if(!str(p.name).trim()||![p.x,p.y].every(n=>Number.isFinite(n)&&n>=0&&n<=100))throw Error()
  return {name:str(p.name),note:str(p.note),target:str(p.target),x:p.x,y:p.y}
  })}
@@ -182,7 +182,8 @@ const endpoint=async(req,res)=>{
  if(path==='/jsqr.js')return file('node_modules/jsqr/dist/jsQR.js')
  if(path==='/jsqr-license')return send(200,fs.readFileSync('node_modules/jsqr/LICENSE'))
  if(path==='/jsfeat.js')return file('node_modules/jsfeat/build/jsfeat-min.js')
- if(['/hotel.js','/vision.js','/ar.js','/concierge.js'].includes(path))return file('apps/guest'+path)
+ if(['/three.module.min.js','/three.core.min.js'].includes(path))return file('node_modules/three/build'+path)
+ if(['/tour.js','/locale.js','/hotel.js','/vision.js','/ar.js','/concierge.js'].includes(path))return file('apps/guest'+path)
  if(path==='/model-viewer.js')return file('node_modules/@google/model-viewer/dist/model-viewer.min.js')
  const asset=path.match(/^\/g\/([a-f0-9]{48})\/dish\/([a-f0-9]{64})$/)
  if(asset){

@@ -1,4 +1,4 @@
-<!doctype html><html lang="fr"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Guide de séjour</title>
+<!doctype html><html lang="fr"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RoomLens</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f6f3ec;color:#183d34;font:16px system-ui}main{max-width:1050px;margin:auto;padding:24px 4%}small{letter-spacing:2px;text-transform:uppercase;font-size:11px}h1,h2{font:normal 38px Georgia;margin:8px 0 16px}h2{font-size:25px;margin-bottom:6px}input,button{font:inherit;border:1px solid #dcded7;padding:11px 15px;border-radius:12px;background:white;color:inherit;cursor:pointer}input{width:100%;cursor:text}nav,#tabs{display:flex;gap:7px;overflow:auto;padding:14px 0}button{white-space:nowrap;font-size:14px}.sel,#card{background:#163f36;color:white}#stage{width:fit-content;max-width:100%;margin:auto;position:relative}img{display:block;max-height:54vh;max-width:100%;border-radius:16px}#stage button{position:absolute;transform:translate(-50%,-50%);border-radius:50%;width:32px;height:32px;padding:0;box-shadow:0 0 0 5px #ffffff70}#card,article{border-radius:16px;padding:18px 22px;overflow-wrap:anywhere}p{white-space:pre-wrap;line-height:1.55;margin:8px 0}article{background:white;margin-top:12px}#results{max-height:36vh;overflow:auto}#results button{display:block;width:100%;text-align:left;white-space:normal}#jump{color:#183d34;margin-top:8px}#places button{display:block;width:100%;text-align:left;margin:6px 0;white-space:normal}#controls{display:flex;align-items:center;justify-content:space-between;padding:12px 0}#caption{text-align:center;font-size:14px}
 @media(min-width:800px){section{display:grid;grid-template-columns:minmax(0,1fr) 310px;gap:20px}main{padding-top:42px}}
@@ -54,8 +54,37 @@ body:has(#assistant[open]) main{display:none}
 .hotelBlock button{margin-top:8px}
 #text:has(.hotelBlock){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:10px;align-items:start}
 #text[hidden]{display:none!important}
+
+#welcome[hidden],main[hidden]{display:none!important}
+#welcome{min-height:100dvh;display:grid;place-items:center;background:linear-gradient(145deg,#faf8f2,#e2eee7);padding:22px}
+#welcome>div{max-width:410px;width:100%;padding:26px 8px;text-align:center}
+#welcome h1{font:normal 39px Georgia,serif;margin:38px 0 10px}
+#welcome p{color:#47675f;margin:0 0 26px}
+#welcome button{display:flex;justify-content:space-between;align-items:center;width:100%;padding:17px 22px;margin:11px 0;font-size:18px;background:#fff;color:#193e36;border:1px solid #d3e2dc;border-radius:14px;box-shadow:0 4px 12px #123e3308}
+#welcome button:hover,#welcome button:focus-visible{border-color:#117259;background:#f3fff9}
+#welcome button:after{content:'→';color:#117259}
+#welcome button[dir=rtl]:after{content:'←'}
+#language{float:inline-end;font:inherit;background:white;border:1px solid #d3e2dc;color:inherit;padding:7px 10px;border-radius:12px}
+[dir=rtl] .hotelBlock,[dir=rtl] #places button,[dir=rtl] #conversation{text-align:right}
+[dir=rtl] #gallery,[dir=rtl] #controls,[dir=rtl] #stage{direction:ltr}
+[dir=rtl] #assistant>button{float:left!important}
+[dir=rtl] #assistant h2{margin:-48px 0 8px 100px}
+
+.panoFrame{position:relative;direction:ltr;overflow:hidden;height:clamp(245px,54dvh,560px);background:#132e2b;border-radius:16px;touch-action:none;cursor:grab;user-select:none}
+.panoFrame:active{cursor:grabbing}
+.panoStrip{position:relative;width:max-content;height:100%}
+.panoStrip img{height:100%;width:auto;max-width:none;pointer-events:none;display:block}
+.panoFrame .tourPin{position:absolute;transform:translate(-50%,-50%);background:#124f46;color:white;border:2px solid white;width:38px;height:38px;border-radius:50%;padding:0;box-shadow:0 0 0 6px #ffffff4d}
+#text:has(.panoFrame){max-width:100%;padding:0;background:transparent}
+#text .tools{display:flex;flex-wrap:wrap;gap:8px;margin-block:12px}
 </style>
-<main><img hidden id="brand" alt="Logo de l’hôtel"><small id="hotel"></small><h1 id="name">Guide de séjour</h1><div class="tools"><button class="sel" id="launch">Caméra AR</button><button id="help">Concierge</button></div><details hidden id="serviceBox" style="margin:14px 0;background:white;padding:14px;border-radius:14px">
+<div id="welcome"><div>
+ <strong style="font-size:22px;letter-spacing:-1px">◉ RoomLens</strong>
+ <h1>Bienvenue</h1>
+ <p><span lang="en">Welcome</span> · <span lang="ar" dir="rtl">أهلاً وسهلاً</span></p>
+ <button lang="fr">Français</button><button lang="en">English</button><button lang="ar" dir="rtl">العربية</button>
+</div></div>
+<main hidden><select id="language" aria-label="Langue / Language / اللغة"><option value="fr">Français</option><option value="en">English</option><option value="ar">العربية</option></select><img hidden id="brand" alt="Logo de l’hôtel"><small id="hotel"></small><h1 id="name">Guide de séjour</h1><div class="tools"><button class="sel" id="launch">Caméra AR</button><button id="help">Concierge</button></div><details hidden id="serviceBox" style="margin:14px 0;background:white;padding:14px;border-radius:14px">
  <summary style="cursor:pointer;font-weight:600">Service en chambre</summary>
  <form id="serviceForm"><p>La réception confirmera votre demande et le tarif éventuel.</p>
  <select id="serviceItem" aria-label="Prestation" required style="max-width:100%;width:100%;padding:12px;border:1px solid #ccdcd6;border-radius:10px;font:inherit;margin-bottom:10px"><option value="">Choisir une prestation</option></select>
@@ -73,7 +102,7 @@ body:has(#assistant[open]) main{display:none}
 <div class="tools"><button hidden id="pause">Figer la vue</button><button onclick="document.getElementById('capture').click()">Photo</button><button id="again">Relancer le direct</button></div>
 <input hidden id="capture" type="file" accept="image/*" capture="environment"></div></dialog>
 <dialog id="assistant"><button style="float:right" onclick="this.closest('dialog').close()">Fermer</button><h2>Concierge</h2><p>Je recherche les réponses dans le guide de votre chambre.</p><div id="conversation" aria-live="polite"></div><div id="suggest"></div><form id="ask"><input id="question" required maxlength="350" placeholder="Où est la télécommande ?" aria-label="Votre question"><button class="sel">Envoyer</button></form></dialog>
-<script src="/jsfeat.js"></script><script src="/vision.js"></script><script src="/ar.js"></script><script src="/hotel.js"></script><script src="/concierge.js"></script>
+<script src="/jsfeat.js"></script><script src="/vision.js"></script><script src="/ar.js"></script><script src="/locale.js"></script><script src="/tour.js"></script><script src="/hotel.js"></script><script src="/concierge.js"></script>
 <script>
 const $=id=>document.getElementById(id)
 function button(parent,text,fn,active=false){
@@ -83,6 +112,7 @@ async function load(){
  const response=await fetch(location.pathname+'/data')
  if(!response.ok)throw Error()
  const m=await response.json(),views=m.views
+ guestLocale.addTranslations(m.translations)
  if(m.logo){document.getElementById('brand').src=m.logo;document.getElementById('brand').hidden=false}
  if(m.accent){
   const style=document.documentElement.style
@@ -92,12 +122,15 @@ async function load(){
  }
  $('hotel').textContent=m.hotel||'Votre séjour';$('name').textContent=document.title=m.name
  const hotel=hotelInfo(m,tab)
+ const tour=createTour($('text'),views,(i,j)=>open(i,j))
  function tab(k){
+ tour.stop()
  $('visit').hidden=!!k;$('text').hidden=!k
  $('tabs').replaceChildren()
- for(const [key,title] of Object.entries({'':'Ma chambre',guide:'Hôtel',contacts:'Contacts',menu:'Restaurant',bar:'Minibar'})){
- if(key&&key!=='guide'&&!m[key]?.trim())continue
+ for(const [key,title] of Object.entries({'':'Ma chambre',tour:tour.label,guide:'Hôtel',contacts:'Contacts',menu:'Restaurant',bar:'Minibar'})){
+ if(key==='tour'?!title:key&&key!=='guide'&&!m[key]?.trim())continue
  button('tabs',title,()=>tab(key),key===k)
+ if(key===k&&k==='tour'){tour.display();continue}
  if(key===k&&k){
  const h=document.createElement('h2'),p=document.createElement('p')
  h.textContent=title;p.textContent=m[key];$('text').replaceChildren(h,p)
@@ -132,7 +165,7 @@ async function load(){
  }
  tab('')
  let current=0
- views.forEach((v,i)=>button('gallery',v.title,()=>show(i)))
+ views.forEach((v,i)=>button('gallery',v.title,()=>{if(v.panorama||v.title==='Panorama'){tab('tour');tour.select(i)}else show(i)}))
  function show(n,j=0){
  current=(n+views.length)%views.length
  const v=views[current],p=v.pins[j]
@@ -166,7 +199,7 @@ async function load(){
  $('results').replaceChildren()
  if(!q)return
  views.forEach((v,i)=>v.pins.forEach((p,j)=>{
- if(norm(p.name+' '+v.title).includes(q))button('results',p.name+' · '+v.title,()=>show(i,j))
+ if(norm([p.name,v.title,guestLocale.translate(p.name),guestLocale.translate(v.title)].join(' ')).includes(q))button('results',p.name+' · '+v.title,()=>show(i,j))
  }))
  if(!$('results').childElementCount)$('results').textContent='Aucun résultat'
  }
@@ -179,7 +212,7 @@ async function load(){
   $('serviceBox').hidden=false
   for(const [title,items] of [['Réception',['Ménage','Serviettes','Réception']],['Restaurant',m.menu.split('\n')],['Minibar',m.bar.split('\n')]]){
    const group=document.createElement('optgroup');group.label=title
-   for(const item of items.map(x=>x.trim()).filter(x=>x&&x.length<=180))group.append(new Option(item,item))
+   for(const item of items.map(x=>x.trim()).filter(x=>x&&x.length<=180))group.append(new Option(guestLocale.translate(item),item))
    if(group.children.length)$('serviceItem').append(group)
   }
   $('serviceForm').onsubmit=async e=>{
@@ -198,5 +231,5 @@ async function load(){
  }
  show(0)
 }
-load().catch(()=>document.querySelector('main').textContent='Guide indisponible. Contactez la réception.')
+guestLocale.start(()=>load().catch(()=>document.querySelector('main').textContent='Guide indisponible. Contactez la réception.'))
 </script></html>

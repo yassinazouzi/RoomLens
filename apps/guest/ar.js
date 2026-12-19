@@ -70,12 +70,13 @@ function installCamera(views,open,refs=[],guide=false,roomData={},hotel=null){
     ctx.fillStyle='white';ctx.font='bold '+radius+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle'
     ctx.fillText(numbers.get(hit.name),u,t);ctx.restore();continue
    }
-   const bw=Math.min(width,ctx.measureText(hit.name).width+20)
+   const caption=guide?guestLocale.translate(hit.name):hit.name
+   const bw=Math.min(width,ctx.measureText(caption).width+20)
    const lx=Math.min(width-bw,Math.max(0,x-bw/2))
    const below=(hit.name==='Bouilloire'||y<size*3)&&y<height-size*3
    const ly=Math.max(0,below?y+size*.7:y-size*2.7)
    ctx.fillStyle='#123e33';ctx.fillRect(lx,ly,bw,size*2)
-   ctx.fillStyle='#fff';ctx.fillText(hit.name,lx+10,ly+size*1.34,bw-20)
+   ctx.textAlign='left';ctx.fillStyle='#fff';ctx.fillText(caption,lx+10,ly+size*1.34,bw-20)
    ctx.fillStyle='#117259';ctx.strokeStyle='white';ctx.lineWidth=3
    ctx.beginPath();ctx.arc(x,y,size/3,0,Math.PI*2);ctx.fill();ctx.stroke()
   }

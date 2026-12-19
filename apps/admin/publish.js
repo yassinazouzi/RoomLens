@@ -55,6 +55,8 @@ if(['http:','https:'].includes(location.protocol)){
  <label>Guide et horaires<textarea id="guide" rows="3" maxlength="5000" placeholder="Petit-déjeuner, piscine, accueil…"></textarea></label>
  <details style="padding:14px;border-radius:12px;background:#f2f7f5;margin:12px 0">
  <summary style="cursor:pointer;font-weight:600">Téléphone, dépliants et activités</summary>
+ <label>Traductions du guide · Français | English | العربية<textarea rows="3" id="translations" maxlength="5000" placeholder="Terrasse ouverte | Terrace open | الشرفة مفتوحة"></textarea></label>
+ <small>Une ligne par texte. Pour les plats et les produits, traduisez le nom et gardez le prix après « : » dans le menu.</small>
  <label>Postes internes · un par ligne<textarea rows="3" id="contacts" maxlength="1500" placeholder="Réception : 100"></textarea></label>
  <label>Petit-déjeuner<input id="breakfast" maxlength="300" placeholder="Lieu, horaires, formule"></label>
  <label>Restaurant · horaires<textarea rows="2" id="hours" maxlength="1200" placeholder="Déjeuner et dîner, jours d’ouverture"></textarea></label>
@@ -218,7 +220,7 @@ if(['http:','https:'].includes(location.protocol)){
   }catch{$('msg').textContent='Image illisible'}
  }
  for(const [k,v] of Object.entries(workspace.defaults||{}))model[k]??=v
- for(const k of ['contacts','breakfast','hours','dress','activities','outings','floor','category','accent','calibration','hotel','guide','menu','bar']){
+ for(const k of ['translations','contacts','breakfast','hours','dress','activities','outings','floor','category','accent','calibration','hotel','guide','menu','bar']){
  $(k).value=model[k]||''
  $(k).oninput=()=>{model[k]=$(k).value;save()}
  }

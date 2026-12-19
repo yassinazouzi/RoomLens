@@ -46,3 +46,9 @@ Après installation, exécuter `npm run install-vision` une fois pour téléchar
 Les nouveaux hôtels démarrent en mode Pilote sans limite. Dans **Mes hôtels → Abonnements et capacité**, le propriétaire consulte le nombre de guides et peut enregistrer une demande d’extension. Les demandes sont locales, sans notification externe ni débit.
 
 Sur le PC hébergeant la base, le gestionnaire peut afficher les demandes avec `npm run plans -- list`. Pour appliquer une formule convenue, utiliser `npm run plans -- assign ID_HOTEL NOM_FORMULE QUOTA AAAA-MM-JJ`. Le quota compte les guides publiés. La date inclut le dernier jour en UTC. Le dépassement ou l’expiration bloque seulement les nouvelles publications. Les guides existants restent consultables, modifiables et révocables.
+
+## Langues et visite panoramique
+
+À la première ouverture du guide dans un onglet, le client choisit français, anglais ou arabe. Le choix est conservé dans la session pour le lien de cette chambre. Le sélecteur en haut permet de le modifier. Les textes libres de l’hôtel conservent leur langue d’origine sauf si une traduction est ajoutée dans **Guide et QR → Téléphone, dépliants et activités**. Chaque ligne prend la forme « Français | English | العربية ».
+
+Un panorama partiel reste défilable sans raccord artificiel. Pour activer **Visite 360°**, utiliser **Importer une vue 360°** avec une image équirectangulaire couvrant toute la sphère (rapport 2:1), placer les repères sur l’image à plat puis actualiser le guide. La visite accepte plusieurs points de vue. Sans WebGL, les vues sont présentées à plat.

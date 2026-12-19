@@ -140,6 +140,7 @@ $('file').onchange=async e=>{
  e.target.value=''
  try{
   const img=await createImageBitmap(file)
+  if(target.panorama&&img.width!==img.height*2){img.close();alert('Cette vue nécessite un panorama 360° au format 2:1.');return}
   const canvas=document.createElement('canvas'),ratio=Math.min(1,1600/Math.max(img.width,img.height))
   canvas.width=img.width*ratio;canvas.height=img.height*ratio
   canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);img.close()
@@ -275,5 +276,34 @@ if(window.workspace && typeof RoomVision!=='undefined'){
    detect.disabled=batch.disabled=undo.disabled=false
    report.textContent='';undo.hidden=!previous
   }
+ }
+}
+if(window.workspace){
+ const input=document.createElement('input'),add=document.createElement('button'),message=document.createElement('small')
+ input.type='file';input.accept='image/jpeg,image/png,image/webp';input.hidden=true
+ add.textContent='Importer une vue 360°';add.id='add360';input.id='file360'
+ message.setAttribute('role','status')
+ $('upload').parentElement.append(add,input,message)
+ add.onclick=()=>input.click()
+ input.onchange=async()=>{
+  const file=input.files[0],owner=model
+  if(!file)return
+  input.value='';add.disabled=true
+  let image
+  try{
+   image=await createImageBitmap(file)
+   if(image.width!==2*image.height)throw Error('Choisissez un panorama 360° équirectangulaire au format 2:1.')
+   const canvas=document.createElement('canvas')
+   canvas.width=Math.min(image.width,3072);canvas.height=canvas.width/2
+   canvas.getContext('2d').drawImage(image,0,0,canvas.width,canvas.height)
+   if(model!==owner||guest)return
+   const title='Vue 360° '+(views().filter(v=>v.panorama).length+1)
+   const view={title,image:canvas.toDataURL('image/jpeg',.86),pins:[],panorama:true}
+   if(JSON.stringify([...views(),view]).length>7950000)throw Error('Chambre trop volumineuse. Réduisez la résolution du panorama.')
+   owner.views.push(view);$('strip').source=null
+   save();go(views().length-1)
+   message.textContent='Ajoutez des repères, puis publiez le guide pour explorer la vue 360°.'
+  }catch(e){message.textContent=e.message}
+  finally{image?.close();add.disabled=false}
  }
 }
